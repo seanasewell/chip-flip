@@ -5,6 +5,7 @@ import { fadeIn } from './motion';
 
 import type { GameModeId } from '@/core/types';
 import { useGame } from '@/lib/game';
+import { useLobby } from '@/lib/online';
 import { progress } from '@/lib/progress';
 import { useProfile } from '@/lib/profile';
 import { ads } from '@/lib/ads';
@@ -13,6 +14,7 @@ import { Friends } from './Friends';
 import { SimulatedAdHost } from './RemoveAds';
 import { GameScreen } from './GameScreen';
 import { Home } from './Home';
+import { IncomingInvite, InviteListener, OnlineLobby } from './Online';
 import { Profile, Settings } from './Profile';
 import { Ranks } from './Ranks';
 import { Rewards } from './Rewards';
@@ -28,6 +30,7 @@ type Page = { name: 'setup'; mode: GameModeId } | { name: 'settings' } | { name:
 export function ChipFlipApp() {
   const { profile } = useProfile();
   const g = useGame();
+  const lobbyReq = useLobby();
   const [tab, setTab] = useState<Tab>('play');
   const [page, setPage] = useState<Page | null>(null);
 
@@ -69,6 +72,9 @@ export function ChipFlipApp() {
   } else if (g.view !== 'none' && g.match) {
     key = g.view === 'results' ? `results-${g.match.id}` : `game-${g.match.id}`;
     screen = <GameScreen />;
+  } else if (lobbyReq) {
+    key = `lobby-${lobbyReq.kind}`;
+    screen = <OnlineLobby req={lobbyReq} />;
   } else if (page?.name === 'setup') {
     key = `setup-${page.mode}`;
     screen = <Setup mode={page.mode} onBack={() => setPage(null)} />;
@@ -101,6 +107,8 @@ export function ChipFlipApp() {
       </Animated.View>
       {tabs && profile && <TutorialGate playerId={profile.id} onPlay={() => setPage({ name: 'setup', mode: 'h2h' })} />}
       <SimulatedAdHost />
+      {profile && <InviteListener />}
+      {profile && <IncomingInvite />}
       {tabs && (
         <TabBar
           tab={tab}

@@ -13,6 +13,7 @@ import { LevelBadge } from './LevelBadge';
 import { Wordmark } from './Logo';
 import { Marquee } from './Marquee';
 import { fadeUp } from './motion';
+import { OnlineCard } from './Online';
 import { RemoveAdsCard } from './RemoveAds';
 import { ChallengeSection } from './Rewards';
 import { MODE_COPY } from './Setup';
@@ -66,6 +67,8 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
               </Pressable>
             </Card>
           )}
+
+          <OnlineCard />
 
           <Card>
             {ORDER.map((id, i) => (

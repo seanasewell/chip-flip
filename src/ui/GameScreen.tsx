@@ -46,7 +46,7 @@ function Table() {
   const [menu, setMenu] = useState<null | 'menu' | 'rules' | 'forfeit'>(null);
   const cur = seatById(m, currentSeatId(m));
   const viewer = g.viewer ? seatById(m, g.viewer) : null;
-  const humans = m.seats.filter((s) => s.kind !== 'bot');
+  const humans = m.seats.filter((s) => s.kind === 'you' || s.kind === 'local');
   // With one person at the device, keep their hand on screen (dimmed)
   // during computer turns so they can plan ahead.
   const handSeat = viewer ?? (humans.length === 1 ? humans[0] : null);
@@ -67,7 +67,7 @@ function Table() {
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Display size={20}>{MODES[m.mode].name}</Display>
             <Label style={{ fontSize: 9, opacity: 0.7 }}>
-              {g.config?.casual ? 'Casual · ' : ''}First to {toWin(m)} {toWin(m) === 1 ? 'chip flip' : 'chip flips'}
+              {g.config?.online ? 'Online · ' : g.config?.casual ? 'Casual · ' : ''}First to {toWin(m)} {toWin(m) === 1 ? 'chip flip' : 'chip flips'}
             </Label>
           </View>
           <SoundButton />
@@ -82,6 +82,7 @@ function Table() {
             <View style={{ width: size + 4 + 5 }}>
               <View style={{ borderWidth: 2, borderColor: C.ink, borderBottomWidth: 0, backgroundColor: C.paper, height: 26, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8, marginRight: 5 }}>
                 <StatusLine m={m} cur={cur} myTurn={myTurn} selected={g.selected} thinking={g.thinking} handoff={!!g.handoff} />
+                {g.online && m.phase === 'playing' && <TurnClock deadline={g.online.deadline} mine={cur.kind === 'you'} />}
                 <Label style={{ fontSize: 9, opacity: 0.75 }}>
                   {left} {left === 1 ? 'card' : 'cards'} left
                 </Label>
@@ -137,6 +138,23 @@ function SoundButton() {
 }
 
 /** Turn status, shown in the board's title bar. */
+/** Online: time left in the current turn. */
+function TurnClock({ deadline, mine }: { deadline: number | null; mine: boolean }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+  if (!deadline) return null;
+  const s = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const urgent = mine && s <= 10;
+  return (
+    <View accessibilityLabel={`${s} seconds left in this turn`} style={{ backgroundColor: urgent ? C.orange : C.ink, paddingHorizontal: 5, paddingVertical: 1 }}>
+      <Label style={{ fontSize: 9.5, color: C.paper }}>{`0:${String(Math.min(59, s)).padStart(2, '0')}`}</Label>
+    </View>
+  );
+}
+
 function StatusLine({ m, cur, myTurn, selected, thinking, handoff }: { m: MatchState; cur: Seat; myTurn: boolean; selected: CardId | null; thinking: string | null; handoff: boolean }) {
   let text = '';
   let swap = false;
@@ -151,7 +169,7 @@ function StatusLine({ m, cur, myTurn, selected, thinking, handoff }: { m: MatchS
       text = 'Dead card';
       swap = canSwap(m, cur.id, selected);
     } else text = turn;
-  } else if (thinking) text = `${cur.name} is thinking…`;
+  } else if (thinking) text = cur.kind === 'remote' ? `Waiting for ${cur.name}…` : `${cur.name} is thinking…`;
   else text = turn;
   return (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }} accessibilityLiveRegion="polite">
@@ -314,6 +332,7 @@ function Hint({ top }: { top: number }) {
 
 function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit'; set: (v: null | 'menu' | 'rules' | 'forfeit') => void }) {
   const casual = !!game.get().config?.casual;
+  const isOnline = !!game.get().online;
   const s = useSoundSettings();
   return (
     <>
@@ -324,7 +343,7 @@ function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit';
         <Row
           icon="door"
           title="Leave match"
-          sub="Saved. Resume it from Play."
+          sub={isOnline ? "The match keeps going. Rejoin it from Play; turns you miss are played for you." : 'Saved. Resume it from Play.'}
           onPress={() => {
             set(null);
             game.leave();

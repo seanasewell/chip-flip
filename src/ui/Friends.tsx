@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { friends, useFriends, type Friendship, type Player } from '@/lib/friends';
+import { lobby } from '@/lib/online';
 import { useProfile } from '@/lib/profile';
 import { Icon } from './icons';
 import { Button, Card, Display, Label, Paper, Segmented, Sheet, T } from './kit';
@@ -164,7 +165,16 @@ function FriendActions({ f, done }: { f: Friendship; done: () => void }) {
           </T>
         </View>
       </View>
-      {f.kind === 'friend' && <T style={{ color: C.muted, fontSize: 13 }}>Playing friends online is coming soon. For now you can play together on one device.</T>}
+      {f.kind === 'friend' && (
+        <Button
+          title={`Play ${f.other.name} online`}
+          variant="blue"
+          onPress={() => {
+            done();
+            lobby.open({ kind: 'invite', friendId: f.other.id, friendName: f.other.name });
+          }}
+        />
+      )}
       {f.kind === 'incoming' && (
         <Button
           title="Accept"

@@ -163,6 +163,14 @@ async function doConnect() {
       set({ profile: p });
     } else if (!row && local) {
       await supabase.from('profiles').upsert({ id: uid, name: local.name });
+    } else if (!row && !local && !provider) {
+      // A guest still choosing a name: send it once they've picked one.
+      const off = profile.subscribe(() => {
+        if (state.profile) {
+          off();
+          void profile.syncName();
+        }
+      });
     } else if (!row && !local && provider) {
       // New Apple/Google player: ask for a name, suggesting the one on the account.
       const meta = user.user_metadata as { full_name?: string; name?: string } | undefined;
@@ -204,6 +212,11 @@ export const profile = {
     set({ profile: p, needsName: null });
     if (state.userId) void supabase.from('profiles').upsert({ id: state.userId, name: p.name });
     else void profile.connect();
+  },
+  /** Makes sure the server has this player's name (other players see it). */
+  async syncName() {
+    if (!state.userId || !state.profile) return;
+    await supabase.from('profiles').upsert({ id: state.userId, name: state.profile.name });
   },
   rename(name: string) {
     if (!state.profile) return;
