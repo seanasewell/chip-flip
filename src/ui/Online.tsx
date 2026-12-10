@@ -44,7 +44,7 @@ export function OnlineCard() {
           <T style={{ fontSize: 26, lineHeight: 32 }}>🌐</T>
           <View style={{ flex: 1 }}>
             <Display size={20}>Play online</Display>
-            <T style={{ fontSize: 13, color: C.muted }}>Head to head with a real player · ranked</T>
+            <T style={{ fontSize: 13, color: C.muted }}>Ranked head to head game with a real player</T>
           </View>
         </View>
         {active ? (
