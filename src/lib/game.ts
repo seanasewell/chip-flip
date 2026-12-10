@@ -4,7 +4,7 @@
 // (Same controller as the web version, with the web shell swapped for
 // native storage, sound and haptics.)
 import { useSyncExternalStore } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import { chooseAction, chooseBySkill } from '@/core/ai';
 import { MODES, WINDOWS, cellsForCard, isCorner, isJack, isRemoveJack, isWildJack } from '@/core/board';
@@ -16,6 +16,7 @@ import { SIDE_COLORS, validColors } from '@/ui/theme';
 import { kv } from './kv';
 import { profile } from './profile';
 import { ads } from './ads';
+import { lobby, online, friendlyError, type OnlineView } from './online';
 import { progress, type MatchSummary } from './progress';
 import { START_RATING, RATING_FLOOR, nextRating, opponentRating, ratingToSkill } from './skill';
 
@@ -31,6 +32,17 @@ export interface SetupConfig {
   colors?: number[];
   /** Casual matches are just for fun: nothing is recorded. */
   casual?: boolean;
+  /** Online head to head (ranked, recorded by the server). */
+  online?: boolean;
+}
+
+export interface OnlineInfo {
+  matchId: string;
+  version: number;
+  /** When the current turn runs out (ms since epoch). */
+  deadline: number | null;
+  /** Your turn timed out and a card was played for you. */
+  timedOut: boolean;
 }
 
 export type View = 'none' | 'intro' | 'play' | 'results';
@@ -50,6 +62,7 @@ export interface GameState {
   fresh: Sequence[];
   hint: { text: string; id: number } | null;
   thinking: string | null;
+  online: OnlineInfo | null;
 }
 
 interface Saved {
@@ -99,6 +112,9 @@ class GameController {
   private saved: Saved | null = null;
   private hintId = 0;
   private loaded = false;
+  private unwatch: (() => void) | null = null;
+  private onlineStarted = 0;
+  private syncing = false;
 
   subscribe = (f: () => void) => {
     this.listeners.add(f);
@@ -212,6 +228,13 @@ class GameController {
 
   /** Back home. The match stays saved and can be resumed. */
   leave() {
+    if (this.state.online) {
+      // The match keeps going on the server; rejoin from Play.
+      this.stopOnline();
+      gameMusic.stop();
+      this.set({ ...blank() });
+      return;
+    }
     this.persist();
     this.clearTimers();
     gameMusic.stop();
@@ -219,6 +242,14 @@ class GameController {
   }
 
   forfeit() {
+    const o = this.state.online;
+    if (o) {
+      online
+        .resign(o.matchId)
+        .then((v) => this.applyView(v))
+        .catch((e) => this.hint(friendlyError(String(e?.message))));
+      return;
+    }
     const m = this.state.match;
     if (!m || m.phase === 'over' || !this.saved) return;
     const you = m.seats.find((s) => s.kind === 'you')!;
@@ -234,6 +265,7 @@ class GameController {
 
   /** Leaves the results screen; the finished match is cleared. */
   exit() {
+    this.stopOnline();
     this.clearTimers();
     gameMusic.stop();
     this.clearSaved();
@@ -241,6 +273,11 @@ class GameController {
   }
 
   playAgain() {
+    if (this.state.online) {
+      this.exit();
+      lobby.open({ kind: 'find' });
+      return;
+    }
     const cfg = this.state.config;
     this.clearSaved();
     if (cfg) this.start(cfg);
@@ -272,13 +309,17 @@ class GameController {
     if (!m || m.phase !== 'playing') return;
     const id = currentSeatId(m);
     const seat = seatById(m, id);
+    if (seat.kind === 'remote') {
+      this.set({ thinking: id, selected: null, handoff: null, viewer: m.seats.find((x) => x.kind === 'you')!.id });
+      return;
+    }
     if (seat.kind === 'bot') {
       this.set({ thinking: id, selected: null });
       const [a, b] = TIMING.bot;
       this.after(a + Math.random() * (b - a), () => this.botMove(id));
       return;
     }
-    const humans = m.seats.filter((s) => s.kind !== 'bot');
+    const humans = m.seats.filter((s) => s.kind === 'you' || s.kind === 'local');
     if (humans.length > 1 && this.state.viewer !== id) {
       this.set({ handoff: id, viewer: null, thinking: null, selected: null });
     } else {
@@ -344,7 +385,7 @@ class GameController {
     const m = s.match;
     if (!m || s.view !== 'play' || s.busy || s.handoff || m.phase !== 'playing') return false;
     const seat = seatById(m, currentSeatId(m));
-    return seat.kind !== 'bot' && s.viewer === seat.id;
+    return (seat.kind === 'you' || seat.kind === 'local') && s.viewer === seat.id;
   }
 
   private hint(text: string) {
@@ -359,15 +400,27 @@ class GameController {
 
   private commit(seatId: string, a: Action) {
     const m = this.state.match!;
+    if (this.state.online) return this.commitOnline(seatId, a);
     const out = play(m, seatId, a);
     if (!out.ok) return this.hint("That move isn't allowed.");
     const seat = seatById(m, seatId);
     if (seat.kind === 'you' && this.saved && a.kind !== 'swap') this.saved.youPlaced = true;
+    this.moveSound(seat, a);
+    this.afterMove(seatId, out.state, out.sequences);
+  }
+
+  private moveSound(seat: Seat, a: Action) {
     if (a.kind === 'swap') sfx.swap();
     else if (a.kind === 'remove') sfx.remove();
     else sfx.place(seat.side);
-    if (a.kind !== 'swap' && seat.kind !== 'bot') haptic.place();
-    const next = out.state;
+    if (a.kind !== 'swap' && seat.kind !== 'bot' && seat.kind !== 'remote') haptic.place();
+  }
+
+  /** Shows a move that has happened: chips land, new chip flips flip, then
+   *  the next turn (or the results). */
+  private afterMove(seatId: string, next: MatchState, newSeqs: Sequence[]) {
+    const seat = seatById(next, seatId);
+    const out = { sequences: newSeqs };
     const madeSeq = out.sequences.length > 0;
     this.replace(next, { busy: true, selected: null, thinking: null, fresh: madeSeq ? out.sequences : this.state.fresh });
     const youSide = next.seats.find((s) => s.kind === 'you')!.side;
@@ -383,13 +436,14 @@ class GameController {
       const sameSeat = currentSeatId(next) === seatId;
       this.after(madeSeq ? TIMING.seqHold : sameSeat ? 120 : TIMING.land, () => {
         this.set({ busy: false });
-        if (sameSeat && seat.kind !== 'bot') return; // a swap keeps the turn
+        if (sameSeat && seat.kind !== 'bot' && seat.kind !== 'remote') return; // a swap keeps the turn
         this.beginTurn();
       });
       return;
     }
     // Game over: record immediately so closing the app can't lose it.
-    this.record();
+    if (this.state.online) this.recordOnline(next);
+    else this.record();
     const won = next.winnerSide === youSide;
     if (madeSeq) this.after(FLIP_DONE, cheer);
     // After a winning line: let the chips flip and the confetti fall, then
@@ -403,6 +457,171 @@ class GameController {
     });
   }
 
+
+  // ------------------------------------------------------------ online
+
+  /** Opens an online match (new, or rejoining one in progress). */
+  async startOnline(matchId: string) {
+    this.abandonSaved();
+    this.stopOnline();
+    this.clearTimers();
+    let view: OnlineView;
+    try {
+      view = await online.state(matchId);
+    } catch (e) {
+      this.set({ ...blank() });
+      throw e;
+    }
+    const match = this.toLocal(view);
+    const config: SetupConfig = { mode: 'h2h', seats: [], online: true };
+    const info = this.infoOf(view);
+    const fresh = match.moveCounter === 0;
+    this.onlineStarted = Date.now();
+    this.set({ ...blank(), view: fresh ? 'intro' : 'play', match, config, online: info });
+    gameMusic.play(match.id);
+    this.unwatch = this.watch(matchId);
+    if (match.phase === 'over') {
+      this.set({ view: 'results' });
+      return;
+    }
+    this.scheduleTick();
+    if (fresh) this.after(reducedMotion() ? 300 : TIMING.intro, () => this.enterPlay());
+    else this.beginTurn();
+  }
+
+  private watch(matchId: string) {
+    const offRow = online.watchMatch(matchId, (row) => {
+      const o = this.state.online;
+      if (o && o.matchId === matchId && row.version > o.version) void this.sync();
+    });
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void this.sync();
+    });
+    return () => {
+      offRow();
+      sub.remove();
+    };
+  }
+
+  private stopOnline() {
+    this.unwatch?.();
+    this.unwatch = null;
+  }
+
+  /** Fetches the latest match from the server. */
+  private async sync() {
+    const o = this.state.online;
+    if (!o || this.syncing) return;
+    this.syncing = true;
+    try {
+      this.applyView(await online.state(o.matchId));
+    } catch {
+      /* try again on the next change */
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  private infoOf(v: OnlineView): OnlineInfo {
+    const me = profile.get().userId;
+    const timedOutSeat = v.state.timedOut ? v.state.seats.find((x) => x.id === v.state.timedOut) : null;
+    return { matchId: v.id, version: v.version, deadline: v.deadline ? Date.parse(v.deadline) : null, timedOut: !!timedOutSeat && timedOutSeat.userId === me };
+  }
+
+  /** The server's match with your seat as "you" and the opponent as remote. */
+  private toLocal(v: OnlineView): MatchState {
+    const me = profile.get().userId;
+    const s = v.state;
+    return {
+      ...s,
+      seats: s.seats.map((x) => ({ ...x, kind: x.userId === me ? 'you' : 'remote' })),
+      rated: undefined,
+    };
+  }
+
+  private applyView(v: OnlineView) {
+    const o = this.state.online;
+    if (!o || o.matchId !== v.id || v.version < o.version) return;
+    const prev = this.state.match!;
+    const next = this.toLocal(v);
+    const info = this.infoOf(v);
+    const newMoves = next.moves.filter((x) => x.n > prev.moveCounter);
+    if (!newMoves.length && next.phase === prev.phase) {
+      // Nothing new on the board (for example your hand after a sync).
+      this.set({ match: next, online: info });
+      this.scheduleTick();
+      return;
+    }
+    this.set({ online: info });
+    if (info.timedOut) this.hint('Time ran out, so a card was played for you.');
+    const me = next.seats.find((x) => x.kind === 'you')!;
+    const last = newMoves[newMoves.length - 1];
+    for (const mv of newMoves) {
+      const seat = seatById(next, mv.seat);
+      // Your own moves already made their sound when you tapped.
+      if (seat.id !== me.id || info.timedOut) this.moveSound(seat, mv.action);
+    }
+    const newSeqs = next.sequences.slice(prev.sequences.length);
+    if (last) this.afterMove(last.seat, next, newSeqs);
+    else {
+      // Ended without a move (a forfeit).
+      this.replace(next, { busy: false });
+      this.recordOnline(next);
+      gameMusic.stop();
+      const won = next.winnerSide === me.side;
+      this.set({ view: 'results' });
+      if (won) sfx.matchWin();
+      else sfx.matchLoss();
+      resultsMusic(won ? 'win' : 'loss');
+    }
+    this.scheduleTick();
+  }
+
+  private commitOnline(seatId: string, a: Action) {
+    const o = this.state.online!;
+    const m = this.state.match!;
+    const seat = seatById(m, seatId);
+    this.moveSound(seat, a);
+    this.set({ busy: true, selected: null });
+    online
+      .play(o.matchId, a)
+      .then((v) => {
+        this.set({ busy: false });
+        this.applyView(v);
+      })
+      .catch((e) => {
+        this.set({ busy: false });
+        this.hint(friendlyError(String(e?.message)));
+        void this.sync();
+      });
+  }
+
+  /** When the turn clock runs out, ask the server to settle it. */
+  private scheduleTick() {
+    const o = this.state.online;
+    const m = this.state.match;
+    if (!o || !o.deadline || !m || m.phase !== 'playing') return;
+    const matchId = o.matchId;
+    const version = o.version;
+    this.after(Math.max(500, o.deadline - Date.now() + 700), () => {
+      const now = this.state.online;
+      if (!now || now.matchId !== matchId || now.version !== version) return;
+      online
+        .tick(matchId)
+        .then((v) => {
+          this.applyView(v);
+          // Still the same turn (clocks a little apart): check again soon.
+          if (this.state.online?.version === version) this.after(2000, () => this.scheduleTick());
+        })
+        .catch(() => this.after(3000, () => this.scheduleTick()));
+    });
+  }
+
+  private recordOnline(m: MatchState) {
+    ads.gameCompleted(m.id);
+    progress.match(summarize(m, Date.now() - this.onlineStarted));
+    void profile.refreshRecord();
+  }
 
   // ------------------------------------------------------------ developer controls
   // Temporary tools for trying rare moments on demand. Shown only in
@@ -573,7 +792,7 @@ class GameController {
 }
 
 function blank(): GameState {
-  return { view: 'none', match: null, config: null, selected: null, busy: false, handoff: null, viewer: null, fresh: [], hint: null, thinking: null };
+  return { view: 'none', match: null, config: null, selected: null, busy: false, handoff: null, viewer: null, fresh: [], hint: null, thinking: null, online: null };
 }
 
 const SIDE_HUES = [250, 305, 168];

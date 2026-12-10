@@ -27,7 +27,7 @@ export interface GameMode {
 }
 
 export type Difficulty = "easy" | "medium" | "hard";
-export type SeatKind = "you" | "local" | "bot";
+export type SeatKind = "you" | "local" | "bot" | "remote";
 
 /** One participant. In team modes several seats share a side. */
 export interface Seat {
@@ -43,6 +43,8 @@ export interface Seat {
   photo?: string | null;
   /** Set when a local seat is one of the account's friends. */
   friendId?: string;
+  /** Online matches: the account playing this seat. */
+  userId?: string;
 }
 
 export type Suit = "spade" | "heart" | "diamond" | "club" | "star";

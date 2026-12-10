@@ -220,6 +220,13 @@ export const profile = {
     if (state.online === 'on') void fetchOpponent();
     return o;
   },
+  /** Reloads the record from the server (online matches are recorded there). */
+  async refreshRecord() {
+    const uid = state.userId;
+    if (!uid) return;
+    const { data } = await supabase.from('player_stats').select('played, wins, losses, sequences, streak, best_streak').eq('user_id', uid).maybeSingle();
+    if (data) saveRecord(fromRow(data as StatsRow));
+  },
   /** A finished ranked match. Casual matches are never recorded. */
   recordRanked(r: RankedResult) {
     saveRecord(applyLocal(state.record, r.won && !r.forfeit, r.sequences));
