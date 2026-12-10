@@ -8,7 +8,7 @@ import { game, type SeatSetup, type SetupConfig } from '@/lib/game';
 import { useProfile } from '@/lib/profile';
 import { ChipIcon } from './Chip';
 import { Icon } from './icons';
-import { Badge, Button, Card, Display, Label, Paper, Segmented, T } from './kit';
+import { Button, Card, Display, Label, Paper, Segmented, T } from './kit';
 import { C, F, SIDE_COLORS, pickColor, validColors } from './theme';
 
 const DIFFS: { id: Difficulty; label: string }[] = [
@@ -144,20 +144,6 @@ export function Setup({ mode, onBack }: { mode: GameModeId; onBack: () => void }
             </View>
           ))}
         </View>
-
-        <Label style={{ marginTop: 24, marginBottom: 8 }}>Online</Label>
-        <Card shadow={null}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, opacity: 0.85 }}>
-            <T style={{ fontSize: 22 }}>🌐</T>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <T style={{ fontFamily: F.bodyBold }}>Invite friends online</T>
-                <Badge>Coming soon</Badge>
-              </View>
-              <T style={{ fontSize: 13, lineHeight: 18, color: C.muted, marginTop: 2 }}>Online play needs a server, so it isn’t on yet. Play friends on this device instead.</T>
-            </View>
-          </View>
-        </Card>
 
         {forfeitWarn && (
           <View style={{ marginTop: 18, borderWidth: 2, borderColor: C.red, backgroundColor: '#FDE7E9', padding: 12 }}>
