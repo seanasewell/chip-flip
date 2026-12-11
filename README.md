@@ -1,22 +1,10 @@
 # Chip Flip
 
-A mobile strategy game prototype. Play a card, claim its space, get five in a row and flip your chips.
+Website for Chip Flip, the card-and-board strategy game for iPhone and Android by Studio Sewell, LLC. GitHub Pages serves these pages from the `main` branch:
 
-## Play
+- `index.html`: a short landing page
+- `support.html`: help and support
+- `privacy.html`: privacy policy
+- `terms.html`: terms of use
 
-Open `index.html` in a browser, or visit the GitHub Pages site once it's turned on (Settings → Pages → deploy from the `main` branch, root folder).
-
-## What's here
-
-- `index.html`: the complete, self-contained game.
-- `music/game.mp3`: in-game music, loaded at runtime.
-- `source/`: the TypeScript source (`source/src`) and the Python build scripts.
-
-## Build from source
-
-```
-cd source/src && npm install
-cd .. && python3 build.py   # writes build/index.html
-```
-
-Unit tests: `cd source/src && npx tsx --test tests/*.test.ts`
+The app itself lives on the `native-app` branch (React Native / Expo). The old web prototype was retired in December 2026 and is still in this branch's git history.
