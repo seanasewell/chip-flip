@@ -231,7 +231,7 @@ class GameController {
   /** Back home. The match stays saved and can be resumed. */
   leave() {
     if (this.state.online) {
-      // The match keeps going on the server; rejoin from Play.
+      // The match keeps going on the server; rejoin from the Lobby.
       this.stopOnline();
       gameMusic.stop();
       this.set({ ...blank() });

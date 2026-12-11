@@ -10,6 +10,7 @@ import { progress } from '@/lib/progress';
 import { useProfile } from '@/lib/profile';
 import { ads } from '@/lib/ads';
 import { purchases } from '@/lib/purchases';
+import { safety } from '@/lib/safety';
 import { Friends } from './Friends';
 import { SimulatedAdHost } from './RemoveAds';
 import { GameScreen } from './GameScreen';
@@ -28,7 +29,7 @@ type Page = { name: 'setup'; mode: GameModeId } | { name: 'settings' } | { name:
 /** Screen flow: welcome on first launch, then the tabs, with setup and
  *  settings as pages on top, and matches full screen. */
 export function ChipFlipApp() {
-  const { profile } = useProfile();
+  const { profile, online } = useProfile();
   const g = useGame();
   const lobbyReq = useLobby();
   const [tab, setTab] = useState<Tab>('play');
@@ -45,6 +46,11 @@ export function ChipFlipApp() {
     setTab('play');
     setPage(null);
   }
+
+  // The players you've blocked, for hiding them around the app.
+  useEffect(() => {
+    if (online === 'on') void safety.refresh();
+  }, [online, uid]);
 
   // Android back button closes a page.
   useEffect(() => {

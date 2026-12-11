@@ -13,6 +13,7 @@ import { ChipIcon } from './Chip';
 import { CardBack, HandCard, type CardState } from './Cards';
 import { Icon } from './icons';
 import { Badge, Button, Card, Display, IconButton, Label, Paper, Row, Sheet, T, Toggle } from './kit';
+import { PlayerSheet } from './PlayerActions';
 import { PlayerStrip, SeatAvatar } from './Players';
 import { Spin, dealIn, fadeIn, fadeOut, fadeUp, pop } from './motion';
 import { Results } from './Results';
@@ -43,7 +44,7 @@ function Table() {
   const { width: W } = useWindowDimensions();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [reveal, setReveal] = useState(false);
-  const [menu, setMenu] = useState<null | 'menu' | 'rules' | 'forfeit'>(null);
+  const [menu, setMenu] = useState<null | 'menu' | 'rules' | 'forfeit' | 'report'>(null);
   const cur = seatById(m, currentSeatId(m));
   const viewer = g.viewer ? seatById(m, g.viewer) : null;
   const humans = m.seats.filter((s) => s.kind === 'you' || s.kind === 'local');
@@ -330,9 +331,10 @@ function Hint({ top }: { top: number }) {
   );
 }
 
-function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit'; set: (v: null | 'menu' | 'rules' | 'forfeit') => void }) {
+function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit' | 'report'; set: (v: null | 'menu' | 'rules' | 'forfeit' | 'report') => void }) {
   const casual = !!game.get().config?.casual;
   const isOnline = !!game.get().online;
+  const opp = isOnline ? game.get().match?.seats.find((x) => x.kind === 'remote' && x.userId) : undefined;
   const s = useSoundSettings();
   return (
     <>
@@ -343,15 +345,17 @@ function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit';
         <Row
           icon="door"
           title="Leave match"
-          sub={isOnline ? "The match keeps going. Rejoin it from Play; turns you miss are played for you." : 'Saved. Resume it from Play.'}
+          sub={isOnline ? "The match keeps going. Rejoin it from the Lobby; turns you miss are played for you." : 'Saved. Resume it from the Lobby.'}
           onPress={() => {
             set(null);
             game.leave();
           }}
           right={<Icon name="arrow" size={16} />}
         />
+        {opp && <Row icon="block" title={`Report or block ${opp.name}`} onPress={() => set('report')} right={<Icon name="arrow" size={16} />} />}
         <Row icon="flag" title="Forfeit match" sub={casual ? 'Ends the match' : 'Counts as a loss'} danger onPress={() => set('forfeit')} />
       </Sheet>
+      <PlayerSheet player={which === 'report' && opp?.userId ? { id: opp.userId, name: opp.name, photo: opp.photo, hue: opp.hue } : null} onClose={() => set(null)} matchId={game.get().online?.matchId} />
       <Sheet open={which === 'rules'} onClose={() => set(null)} title="How to play">
         <RulesList />
       </Sheet>

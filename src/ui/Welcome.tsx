@@ -6,6 +6,7 @@ import { fadeIn, fadeUp } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { profile, useProfile } from '@/lib/profile';
+import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
 import { CameraBadge, PhotoSheet } from './PhotoPicker';
 import { Avatar } from './Players';
 import { ProviderButtons } from './SignIn';
@@ -27,7 +28,8 @@ export function Welcome() {
     setPrefilled(true);
     setName(needsName);
   }
-  const ok = name.trim().length >= 1;
+  const clean = nameIsClean(name);
+  const ok = name.trim().length >= 1 && clean;
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
   const finish = () => {
@@ -83,8 +85,9 @@ export function Welcome() {
                   autoCapitalize="words"
                   returnKeyType="done"
                   onSubmitEditing={finish}
-                  style={{ marginTop: 18, height: 54, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.bodyBold, fontSize: 18, color: C.ink }}
+                  style={{ marginTop: 18, height: 54, borderWidth: 2, borderColor: clean ? C.ink : C.red, backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.bodyBold, fontSize: 18, color: C.ink }}
                 />
+                {!clean && <T style={{ marginTop: 8, color: C.red, fontSize: 13 }}>{NAME_NOT_ALLOWED}</T>}
               </Animated.View>
             </View>
             <Button title="Let's play" icon="arrow" disabled={!ok} onPress={finish} />

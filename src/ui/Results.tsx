@@ -1,4 +1,4 @@
-import { ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import { Odometer } from './Odometer';
 import { WinConfetti } from './Confetti';
 import { fadeIn, fadeUp, pop } from './motion';
 import { Button, Card, Display, Label, Paper, T } from './kit';
+import { PlayerSheet } from './PlayerActions';
 import { ChipIcon } from './Chip';
 import { Avatar, Pips, SeatAvatar } from './Players';
 import { C, F, sideColor } from './theme';
@@ -34,6 +35,8 @@ export function Results() {
   const winSide = m.sides[m.winnerSide!];
   const won = winSide.index === you.side;
   const teams = MODES[m.mode].teams;
+  const opp = g.online ? m.seats.find((x) => x.kind === 'remote' && x.userId) : undefined;
+  const [reporting, setReporting] = useState(false);
   const winners = winSide.seats.map((id) => seatById(m, id));
   const forfeited = m.forfeitedBy ? seatById(m, m.forfeitedBy) : null;
   const title =
@@ -171,11 +174,17 @@ export function Results() {
           )}
           <Button title="Play again" icon="arrow" onPress={() => void ads.maybeShow().finally(() => game.playAgain())} />
           <Button title="Back to lobby" variant="ghost" onPress={() => void ads.maybeShow().finally(() => game.exit())} />
+          {opp && (
+            <Pressable onPress={() => setReporting(true)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingTop: 2 }}>
+              <T style={{ color: C.muted, fontSize: 12.5, textDecorationLine: 'underline' }}>Report or block {opp.name}</T>
+            </Pressable>
+          )}
         </View>
       </View>
       {!casual && earned && <Celebration earned={earned} />}
       {/* Only when you (or your team) won, not after a forfeit. */}
       {won && !m.forfeitedBy && <WinConfetti width={dims.width} height={dims.height} />}
+      <PlayerSheet player={reporting && opp?.userId ? { id: opp.userId, name: opp.name, photo: opp.photo, hue: opp.hue } : null} onClose={() => setReporting(false)} matchId={g.online?.matchId} />
     </Paper>
   );
 }

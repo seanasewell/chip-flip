@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { game } from '@/lib/game';
 import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgress, weekStart, winPct, xpForLevel } from '@/lib/progress';
 import { friends, useFriends } from '@/lib/friends';
+import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
 import { profile, useProfile } from '@/lib/profile';
 import { Bar } from './Bar';
 import { useSoundSettings } from './GameScreen';
 import { Icon } from './icons';
 import { EditableAvatar } from './PhotoPicker';
+import { BlockedPlayers } from './PlayerActions';
 import { Button, Card, Display, IconButton, Label, Paper, Row, Segmented, Sheet, T, Toggle } from './kit';
 import { LevelBadge, TIER_LEVELS, tierColor } from './LevelBadge';
 import { RulesList } from './Rules';
@@ -257,7 +259,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [sheet, setSheet] = useState<null | 'rules' | 'xp'>(null);
   const [confirm, setConfirm] = useState(false);
   const [failed, setFailed] = useState(false);
-  const changed = name.trim().length > 0 && name.trim() !== me?.name;
+  const clean = nameIsClean(name);
+  const changed = name.trim().length > 0 && name.trim() !== me?.name && clean;
 
   return (
     <Paper>
@@ -308,6 +311,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
               />
               <Button title="Save" height={42} disabled={!changed} onPress={() => profile.rename(name)} style={{ width: 90 }} />
             </View>
+            {!clean && <T style={{ marginTop: 8, color: C.red, fontSize: 12.5 }}>{NAME_NOT_ALLOWED}</T>}
           </View>
         </Card>
 
@@ -318,6 +322,9 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <View style={{ marginTop: 14 }}>
           <AdvertisementsSection />
         </View>
+
+        <Label style={{ marginTop: 14 }}>Blocked players</Label>
+        <BlockedPlayers />
 
         <Label style={{ marginTop: 14 }}>Help</Label>
         <Row icon="book" title="How to play" onPress={() => setSheet('rules')} right={<Icon name="arrow" size={16} />} />

@@ -9,7 +9,9 @@ import { friends, useFriends, type Friendship, type Player } from '@/lib/friends
 import { lobby } from '@/lib/online';
 import { useProfile } from '@/lib/profile';
 import { Icon } from './icons';
+import { safety } from '@/lib/safety';
 import { Button, Card, Display, Label, Paper, Segmented, Sheet, T } from './kit';
+import { PlayerSheet, type PlayerRef } from './PlayerActions';
 import { fadeIn, fadeUp } from './motion';
 import { Avatar } from './Players';
 import { C, F } from './theme';
@@ -25,6 +27,7 @@ export function Friends({ onBack }: { onBack: () => void }) {
   const [filter, setFilter] = useState('');
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Friendship | null>(null);
+  const [safetyFor, setSafetyFor] = useState<PlayerRef | null>(null);
 
   useEffect(() => {
     if (online === 'on') void friends.refresh();
@@ -115,8 +118,20 @@ export function Friends({ onBack }: { onBack: () => void }) {
 
       <AddSheet open={adding} onClose={() => setAdding(false)} />
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.other.name}>
-        {open && <FriendActions f={open} done={() => setOpen(null)} />}
+        {open && (
+          <FriendActions
+            f={open}
+            done={() => setOpen(null)}
+            onSafety={() => {
+              const o = open.other;
+              setOpen(null);
+              // One sheet at a time: open the next once this one has closed.
+              setTimeout(() => setSafetyFor({ id: o.id, name: o.name, photo: o.photo, hue: hueOf(o.name) }), 400);
+            }}
+          />
+        )}
       </Sheet>
+      <PlayerSheet player={safetyFor} onClose={() => setSafetyFor(null)} />
     </Paper>
   );
 }
@@ -152,7 +167,7 @@ function SmallButton({ label, onPress, color = C.paper, disabled = false }: { la
   );
 }
 
-function FriendActions({ f, done }: { f: Friendship; done: () => void }) {
+function FriendActions({ f, done, onSafety }: { f: Friendship; done: () => void; onSafety: () => void }) {
   const [sure, setSure] = useState(false);
   return (
     <View style={{ gap: 12 }}>
@@ -196,6 +211,9 @@ function FriendActions({ f, done }: { f: Friendship; done: () => void }) {
           }}
         />
       )}
+      <Pressable onPress={onSafety} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+        <T style={{ color: C.muted, fontSize: 13, textDecorationLine: 'underline' }}>Report or block {f.other.name}</T>
+      </Pressable>
     </View>
   );
 }
@@ -255,7 +273,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           ) : q.trim().length >= 2 && results.length === 0 ? (
             <T style={{ color: C.muted, textAlign: 'center', marginTop: 16 }}>No players found.</T>
           ) : (
-            results.slice(0, 8).map((p) => {
+            results.filter((p) => !safety.isBlocked(p.id)).slice(0, 8).map((p) => {
               const rel = f.list.find((x) => x.other.id === p.id);
               const label = rel?.kind === 'friend' ? 'Friends' : rel?.kind === 'sent' ? 'Sent' : rel?.kind === 'incoming' ? 'Accept' : 'Add';
               return (

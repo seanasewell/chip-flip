@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { nextWeek, periodRecord, useProgress, weekStart } from '@/lib/progress';
 import { profile, useProfile, type LeaderRow } from '@/lib/profile';
 import { Card, Label, Paper, Segmented, T } from './kit';
+import { useBlocks } from '@/lib/safety';
+import { PlayerSheet, type PlayerRef } from './PlayerActions';
 import { Avatar } from './Players';
 import { PageHeader } from './Tabs';
 import { anton, C, F } from './theme';
@@ -50,6 +52,9 @@ export function Ranks() {
   const [rows, setRows] = useState<LeaderRow[] | null | undefined>(undefined);
   const key = `${metric}:${period}`;
   const [loadedKey, setLoadedKey] = useState('');
+  const [picked, setPicked] = useState<PlayerRef | null>(null);
+  const blocks = useBlocks();
+  const isBlocked = (id: string) => blocks.list.some((b) => b.id === id);
 
   useEffect(() => {
     let live = true;
@@ -112,27 +117,41 @@ export function Ranks() {
           </Card>
         ) : (
           <View style={{ gap: 8 }}>
-            {list.map((r) => (
-              <Card key={r.userId} offset={3} bg={r.me ? '#C9D2FF' : undefined} accent={C.blue}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-                  <View style={{ width: 26, alignItems: 'center' }}>
-                    {r.rank <= 3 ? <Text style={{ fontSize: 20 }}>{MEDAL[r.rank - 1]}</Text> : <Label style={{ fontSize: 13 }}>{r.rank}</Label>}
-                  </View>
-                  <Avatar glyph={(r.name[0] ?? '?').toUpperCase()} hue={r.me ? 230 : (r.name.charCodeAt(0) * 47) % 360} size={32} you={r.me} photo={r.photo} />
-                  <T numberOfLines={1} style={{ flex: 1, fontFamily: F.bodyBold }}>
-                    {r.me ? `${r.name} (you)` : r.name}
-                  </T>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text allowFontScaling={false} style={{ ...anton(20), color: C.ink }}>{r.score}</Text>
-                    <Label style={{ fontSize: 8, opacity: 0.6 }}>{metric === 'streak' ? 'in a row' : r.score === 1 ? 'win' : 'wins'}</Label>
-                  </View>
-                </View>
-              </Card>
-            ))}
+            {list.map((r) => {
+              const hidden = !r.me && isBlocked(r.userId);
+              const name = hidden ? 'Blocked player' : r.name;
+              const hue = r.me ? 230 : (r.name.charCodeAt(0) * 47) % 360;
+              return (
+                <Pressable
+                  key={r.userId}
+                  disabled={r.me}
+                  onPress={() => setPicked({ id: r.userId, name: r.name, photo: r.photo, hue })}
+                  accessibilityRole="button"
+                  accessibilityLabel={r.me ? undefined : `${name}, options`}
+                >
+                  <Card offset={3} bg={r.me ? '#C9D2FF' : undefined} accent={C.blue}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
+                      <View style={{ width: 26, alignItems: 'center' }}>
+                        {r.rank <= 3 ? <Text style={{ fontSize: 20 }}>{MEDAL[r.rank - 1]}</Text> : <Label style={{ fontSize: 13 }}>{r.rank}</Label>}
+                      </View>
+                      <Avatar glyph={hidden ? '?' : (r.name[0] ?? '?').toUpperCase()} hue={hue} size={32} you={r.me} photo={hidden ? null : r.photo} />
+                      <T numberOfLines={1} style={{ flex: 1, fontFamily: F.bodyBold, color: hidden ? C.muted : C.ink }}>
+                        {r.me ? `${r.name} (you)` : name}
+                      </T>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text allowFontScaling={false} style={{ ...anton(20), color: C.ink }}>{r.score}</Text>
+                        <Label style={{ fontSize: 8, opacity: 0.6 }}>{metric === 'streak' ? 'in a row' : r.score === 1 ? 'win' : 'wins'}</Label>
+                      </View>
+                    </View>
+                  </Card>
+                </Pressable>
+              );
+            })}
           </View>
         )}
         <T style={{ textAlign: 'center', color: C.muted, fontSize: 12 }}>Ranked matches only</T>
       </ScrollView>
+      <PlayerSheet player={picked} onClose={() => setPicked(null)} />
     </Paper>
   );
 }
