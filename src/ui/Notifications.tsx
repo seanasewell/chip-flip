@@ -50,6 +50,14 @@ export function NotificationBell() {
   useEffect(() => {
     if (online === 'on' && userId) notifications.start();
   }, [online, userId]);
+  useEffect(
+    () =>
+      notifications.onOpenRequest(() => {
+        setOpen(true);
+        void notifications.refresh();
+      }),
+    [],
+  );
 
   return (
     <>

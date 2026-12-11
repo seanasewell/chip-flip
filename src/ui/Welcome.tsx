@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { profile, useProfile } from '@/lib/profile';
 import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
+import { push } from '@/lib/push';
+import { Icon } from './icons';
 import { CameraBadge, PhotoSheet } from './PhotoPicker';
 import { Avatar } from './Players';
 import { ProviderButtons } from './SignIn';
@@ -19,10 +21,10 @@ export function Welcome() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { needsName } = useProfile();
-  const [step, setStep] = useState<'hello' | 'name'>('hello');
+  const [step, setStep] = useState<'hello' | 'name' | 'notify'>('hello');
   const [name, setName] = useState('');
   // Signed in with Apple or Google as a new player: straight to the name.
-  const naming = step === 'name' || needsName !== null;
+  const naming = step === 'name' || (needsName !== null && step !== 'notify');
   const [prefilled, setPrefilled] = useState(false);
   if (needsName && !prefilled) {
     setPrefilled(true);
@@ -32,19 +34,63 @@ export function Welcome() {
   const ok = name.trim().length >= 1 && clean;
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
-  const finish = () => {
-    if (!ok) return;
+  const complete = () => {
     profile.create(name);
     // Uploads in the background; the letter avatar shows until it's saved.
     if (photo) void profile.setPhoto(photo);
   };
+  // After the name and photo, one page asking to turn on notifications.
+  const finish = () => {
+    if (!ok) return;
+    if (push.shouldAsk()) setStep('notify');
+    else complete();
+  };
+  const [asking, setAsking] = useState(false);
 
   return (
     <Paper>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {/* Padding lives on an inner view: the keyboard view replaces its own bottom padding. */}
         <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 12) + 20, paddingHorizontal: 18 }}>
-        {!naming ? (
+        {step === 'notify' ? (
+          <Animated.View entering={fadeIn()} style={{ flex: 1 }}>
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <Animated.View entering={fadeUp()}>
+                <View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 2.5, borderColor: C.ink, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center', marginBottom: 22 }}>
+                  <Icon name="bell" size={44} stroke={2.4} />
+                </View>
+                <Display size={44}>
+                  Don’t miss{'\n'}a game
+                </Display>
+                <T style={{ marginTop: 14, color: C.muted, fontSize: 15, lineHeight: 22 }}>
+                  Turn on notifications to hear about it on your phone when a friend invites you to play, sends you a friend request or accepts yours, even when Chip Flip is closed.
+                </T>
+                <T style={{ marginTop: 10, color: C.muted, fontSize: 13 }}>You can change this any time in Settings.</T>
+              </Animated.View>
+            </View>
+            <View style={{ gap: 10 }}>
+              <Button
+                title={asking ? 'One moment…' : 'Turn on notifications'}
+                icon="bell"
+                disabled={asking}
+                onPress={async () => {
+                  setAsking(true);
+                  await push.request();
+                  complete();
+                }}
+              />
+              <Button
+                title="Not now"
+                variant="ghost"
+                disabled={asking}
+                onPress={() => {
+                  push.markAsked();
+                  complete();
+                }}
+              />
+            </View>
+          </Animated.View>
+        ) : !naming ? (
           <>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
               <WelcomeLogo width={Math.min(240, width * 0.58)} />

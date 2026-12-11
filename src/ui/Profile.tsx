@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { game } from '@/lib/game';
 import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgress, weekStart, winPct, xpForLevel } from '@/lib/progress';
 import { friends, useFriends } from '@/lib/friends';
 import { feedback } from '@/lib/feedback';
+import { push, type PushStatus } from '@/lib/push';
 import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
 import { profile, useProfile } from '@/lib/profile';
 import { Bar } from './Bar';
@@ -320,6 +321,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <Row icon="sound" title="Sound effects" right={<Toggle on={s.sound} onChange={s.setSound} label="Sound effects" />} />
         <Row icon="music" title="Music" sub="Plays during matches" right={<Toggle on={s.music} onChange={s.setMusic} label="Music" />} />
 
+        <PushSection />
         <View style={{ marginTop: 14 }}>
           <AdvertisementsSection />
         </View>
@@ -411,5 +413,34 @@ function FeedbackBox() {
         <Button title={state === 'sending' ? 'Sending…' : 'Send feedback'} disabled={!text.trim() || state === 'sending'} onPress={() => void send()} />
       </View>
     </Card>
+  );
+}
+
+/** Settings → Notifications: on, off, or a button to turn them on. */
+function PushSection() {
+  const [status, setStatus] = useState<PushStatus | null>(null);
+  useEffect(() => {
+    let live = true;
+    const check = () => void push.status().then((st) => live && setStatus(st));
+    check();
+    // Back from the phone's Settings app: check again.
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  if (!status || status === 'unsupported') return null;
+  return (
+    <>
+      <Label style={{ marginTop: 14 }}>Notifications</Label>
+      {status === 'granted' ? (
+        <Row icon="bell" title="Push notifications" sub="On · friend requests and game invites" />
+      ) : status === 'undetermined' ? (
+        <Row icon="bell" title="Turn on notifications" sub="Know when a friend invites you to play" onPress={() => void push.request().then(() => push.status().then(setStatus))} right={<Icon name="arrow" size={16} />} />
+      ) : (
+        <Row icon="bell" title="Notifications are off" sub="Turn them on for Chip Flip in your phone’s Settings" onPress={() => void Linking.openSettings()} right={<Icon name="arrow" size={16} />} />
+      )}
+    </>
   );
 }

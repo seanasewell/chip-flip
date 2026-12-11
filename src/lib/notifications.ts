@@ -75,6 +75,7 @@ function rebuild() {
 const photoCache = new Map<string, string | null>();
 /** The online match on screen right now: its turns aren't news. */
 let watching: string | null = null;
+const openers = new Set<() => void>();
 let channel: RealtimeChannel | null = null;
 let forUser: string | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -135,6 +136,17 @@ export const notifications = {
     if (channel) void supabase.removeChannel(channel);
     channel = null;
     forUser = null;
+  },
+
+  /** Asks the bell to open its list (after tapping a push). */
+  requestOpen() {
+    openers.forEach((f) => f());
+  },
+  onOpenRequest(fn: () => void) {
+    openers.add(fn);
+    return () => {
+      openers.delete(fn);
+    };
   },
 
   /** The online match being played on screen, or null. */

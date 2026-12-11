@@ -5,12 +5,15 @@ import { fadeIn } from './motion';
 
 import type { GameModeId } from '@/core/types';
 import { useGame } from '@/lib/game';
-import { useLobby } from '@/lib/online';
+import { invites, useLobby, type Invite } from '@/lib/online';
 import { progress } from '@/lib/progress';
-import { useProfile } from '@/lib/profile';
+import { profile as profileStore, useProfile } from '@/lib/profile';
 import { ads } from '@/lib/ads';
 import { purchases } from '@/lib/purchases';
 import { safety } from '@/lib/safety';
+import { notifications } from '@/lib/notifications';
+import { push } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
 import { Friends } from './Friends';
 import { SimulatedAdHost } from './RemoveAds';
 import { GameScreen } from './GameScreen';
@@ -47,10 +50,33 @@ export function ChipFlipApp() {
     setPage(null);
   }
 
-  // The players you've blocked, for hiding them around the app.
+  // The players you've blocked, for hiding them around the app; and this
+  // phone's push token, if notifications are on.
   useEffect(() => {
-    if (online === 'on') void safety.refresh();
+    if (online !== 'on') return;
+    void safety.refresh();
+    void push.register();
   }, [online, uid]);
+
+  // Tapping a push: a game invite opens its pop-up (if it's still open),
+  // anything else opens the bell on the Lobby.
+  useEffect(
+    () =>
+      push.onTap(async (data) => {
+        setPage(null);
+        setTab('play');
+        if (data.kind === 'invite' && typeof data.inviteId === 'string') {
+          await profileStore.connect();
+          const { data: inv } = await supabase.from('online_invites').select('*').eq('id', data.inviteId).maybeSingle();
+          if (inv && inv.status === 'pending' && Date.parse(inv.expires_at) > Date.now()) {
+            invites.set(inv as Invite);
+            return;
+          }
+        }
+        setTimeout(() => notifications.requestOpen(), 400);
+      }),
+    [],
+  );
 
   // Android back button closes a page.
   useEffect(() => {

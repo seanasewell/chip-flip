@@ -77,6 +77,12 @@
           "cameraPermission": "Chip Flip uses the camera so you can take a profile picture that other players see.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "default"
+        }
       ]
     ],
     "experiments": {
