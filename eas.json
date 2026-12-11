@@ -6,11 +6,18 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "env": { "EXPO_PUBLIC_DEV_TOOLS": "1" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "EXPO_PUBLIC_DEV_TOOLS": "1"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS": "ca-app-pub-6342663665444024/8188673593"
+      }
     }
   },
   "submit": {
