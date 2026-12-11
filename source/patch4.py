@@ -59,7 +59,7 @@ rep('''      className: "w-full overflow-hidden rounded-full bg-white/10",
       style: { height: s },''')
 
 # Tab emoji: gamepad for Play.
-rep('''    { id: "play", label: "Play", emoji: "\\u{1F3AF}" },''', '''    { id: "play", label: "Play", emoji: "\\u{1F3AE}" },''')
+rep('''    { id: "play", label: "Play", emoji: "\\u{1F3AF}" },''', '''    { id: "play", label: "Lobby", emoji: "\\u{1F3AE}" },''')
 
 # Player profile: no "Sample player" badge.
 rep('''          badge: "Sample player",''', '''          badge: void 0,''')

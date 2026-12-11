@@ -147,7 +147,7 @@ export function Results() {
               Play again
             </Button>
             <Button variant="ghost" className="w-full" onClick={() => game.exit()}>
-              Back to Play
+              Back to lobby
             </Button>
           </div>
       </div>
