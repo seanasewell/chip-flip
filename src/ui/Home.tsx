@@ -13,6 +13,7 @@ import { LevelBadge } from './LevelBadge';
 import { Wordmark } from './Logo';
 import { Marquee } from './Marquee';
 import { fadeUp } from './motion';
+import { NotificationBell } from './Notifications';
 import { OnlineCard } from './Online';
 import { RemoveAdsCard } from './RemoveAds';
 import { ChallengeSection } from './Rewards';
@@ -36,7 +37,7 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
           <LevelBadge level={levelOf(p.xp).level} size={38} />
         </Pressable>
         <Wordmark height={40} />
-        <View style={{ width: 38 }} />
+        <NotificationBell />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={{ height: 130, overflow: 'hidden', marginBottom: 8 }}>

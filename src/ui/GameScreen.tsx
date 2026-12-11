@@ -13,6 +13,7 @@ import { ChipIcon } from './Chip';
 import { CardBack, HandCard, type CardState } from './Cards';
 import { Icon } from './icons';
 import { Badge, Button, Card, Display, IconButton, Label, Paper, Row, Sheet, T, Toggle } from './kit';
+import { notifications } from '@/lib/notifications';
 import { PlayerSheet } from './PlayerActions';
 import { PlayerStrip, SeatAvatar } from './Players';
 import { Spin, dealIn, fadeIn, fadeOut, fadeUp, pop } from './motion';
@@ -45,6 +46,12 @@ function Table() {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [reveal, setReveal] = useState(false);
   const [menu, setMenu] = useState<null | 'menu' | 'rules' | 'forfeit' | 'report'>(null);
+  // Turns in the match on screen don't light up the Lobby's bell.
+  const watchingId = g.online?.matchId ?? null;
+  useEffect(() => {
+    notifications.watch(watchingId);
+    return () => notifications.watch(null);
+  }, [watchingId]);
   const cur = seatById(m, currentSeatId(m));
   const viewer = g.viewer ? seatById(m, g.viewer) : null;
   const humans = m.seats.filter((s) => s.kind === 'you' || s.kind === 'local');

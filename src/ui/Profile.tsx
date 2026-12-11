@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { game } from '@/lib/game';
 import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgress, weekStart, winPct, xpForLevel } from '@/lib/progress';
 import { friends, useFriends } from '@/lib/friends';
+import { feedback } from '@/lib/feedback';
 import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
 import { profile, useProfile } from '@/lib/profile';
 import { Bar } from './Bar';
@@ -315,7 +316,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           </View>
         </Card>
 
-        <Label style={{ marginTop: 14 }}>Settings</Label>
+        <Label style={{ marginTop: 14 }}>Audio</Label>
         <Row icon="sound" title="Sound effects" right={<Toggle on={s.sound} onChange={s.setSound} label="Sound effects" />} />
         <Row icon="music" title="Music" sub="Plays during matches" right={<Toggle on={s.music} onChange={s.setMusic} label="Music" />} />
 
@@ -330,6 +331,9 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <Row icon="book" title="How to play" onPress={() => setSheet('rules')} right={<Icon name="arrow" size={16} />} />
         <Row icon="smiley" title="Replay the tutorial" onPress={() => tutorial.open()} right={<Icon name="arrow" size={16} />} />
         <Row icon="check" title="How XP works" onPress={() => setSheet('xp')} right={<Icon name="arrow" size={16} />} />
+
+        <Label style={{ marginTop: 14 }}>Feedback</Label>
+        <FeedbackBox />
 
         <Label style={{ marginTop: 14 }}>Data</Label>
         {provider && (
@@ -374,5 +378,38 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </Sheet>
       <XpSheet open={sheet === 'xp'} onClose={() => setSheet(null)} />
     </Paper>
+  );
+}
+
+/** Settings → Feedback: a text box that sends straight to the developer. */
+function FeedbackBox() {
+  const [text, setText] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const send = async () => {
+    setState('sending');
+    const ok = await feedback.message(text);
+    setState(ok ? 'sent' : 'failed');
+    if (ok) setText('');
+  };
+  return (
+    <Card>
+      <View style={{ padding: 14, gap: 10 }}>
+        <T style={{ fontSize: 13.5, color: C.muted }}>Ideas, bugs, anything you’d change? We read every message.</T>
+        <TextInput
+          value={text}
+          onChangeText={(t) => {
+            setText(t.slice(0, 2000));
+            if (state !== 'sending') setState('idle');
+          }}
+          placeholder="Write your feedback"
+          placeholderTextColor={C.faint}
+          multiline
+          style={{ minHeight: 110, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, padding: 10, fontFamily: F.body, fontSize: 14, color: C.ink, textAlignVertical: 'top' }}
+        />
+        {state === 'sent' && <T style={{ color: C.ink, fontFamily: F.bodyBold, fontSize: 13 }}>Thanks! Your feedback was sent.</T>}
+        {state === 'failed' && <T style={{ color: C.red, fontSize: 13 }}>Couldn’t send it. Check your connection and try again.</T>}
+        <Button title={state === 'sending' ? 'Sending…' : 'Send feedback'} disabled={!text.trim() || state === 'sending'} onPress={() => void send()} />
+      </View>
+    </Card>
   );
 }

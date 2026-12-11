@@ -15,7 +15,9 @@ import { Odometer } from './Odometer';
 import { WinConfetti } from './Confetti';
 import { fadeIn, fadeUp, pop } from './motion';
 import { Button, Card, Display, Label, Paper, T } from './kit';
+import { feedback } from '@/lib/feedback';
 import { PlayerSheet } from './PlayerActions';
+import { RatingPrompt } from './RatingPrompt';
 import { ChipIcon } from './Chip';
 import { Avatar, Pips, SeatAvatar } from './Players';
 import { C, F, sideColor } from './theme';
@@ -37,6 +39,13 @@ export function Results() {
   const teams = MODES[m.mode].teams;
   const opp = g.online ? m.seats.find((x) => x.kind === 'remote' && x.userId) : undefined;
   const [reporting, setReporting] = useState(false);
+  // After the first finished match (and any rewards pop-up), ask for a rating.
+  const [askRating, setAskRating] = useState(false);
+  const rewardsDone = () => {
+    if (!feedback.shouldAsk()) return;
+    feedback.markAsked();
+    setTimeout(() => setAskRating(true), 450);
+  };
   const winners = winSide.seats.map((id) => seatById(m, id));
   const forfeited = m.forfeitedBy ? seatById(m, m.forfeitedBy) : null;
   const title =
@@ -181,7 +190,8 @@ export function Results() {
           )}
         </View>
       </View>
-      {!casual && earned && <Celebration earned={earned} />}
+      <Celebration earned={casual ? null : earned} onDone={rewardsDone} />
+      <RatingPrompt open={askRating} onClose={() => setAskRating(false)} />
       {/* Only when you (or your team) won, not after a forfeit. */}
       {won && !m.forfeitedBy && <WinConfetti width={dims.width} height={dims.height} />}
       <PlayerSheet player={reporting && opp?.userId ? { id: opp.userId, name: opp.name, photo: opp.photo, hue: opp.hue } : null} onClose={() => setReporting(false)} matchId={g.online?.matchId} />

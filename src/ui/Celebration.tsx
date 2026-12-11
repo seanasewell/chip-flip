@@ -1,7 +1,7 @@
 // After a ranked match: a pop-up for a level-up and/or newly unlocked
 // achievements (as on the web build). Achievements page sideways when
 // there's more than one.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -12,19 +12,32 @@ import { fadeIn, fadeOut, pop } from './motion';
 import { haptic } from './sound';
 import { C, F } from './theme';
 
-export function Celebration({ earned, delay = 1300 }: { earned: Earned; delay?: number }) {
-  const from = levelOf(earned.xpFrom);
-  const to = levelOf(earned.xpTo);
+/** `onDone` runs once the pop-up is closed, or right away when there was
+ *  nothing to celebrate (so the next pop-up can follow it). */
+export function Celebration({ earned, delay = 1300, onDone }: { earned: Earned | null | undefined; delay?: number; onDone?: () => void }) {
+  const from = levelOf(earned?.xpFrom ?? 0);
+  const to = levelOf(earned?.xpTo ?? 0);
   const leveled = to.level > from.level;
-  const items = earned.achievements;
+  const items = earned?.achievements ?? [];
   const worth = leveled || items.length > 0;
   const [open, setOpen] = useState(false);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  const close = () => {
+    setOpen(false);
+    done.current?.();
+  };
   const [page, setPage] = useState(0);
   const [w, setW] = useState(0);
 
   useEffect(() => {
-    if (!worth) return;
     const t = setTimeout(() => {
+      if (!worth) {
+        done.current?.();
+        return;
+      }
       setOpen(true);
       haptic.success();
     }, delay);
@@ -33,11 +46,11 @@ export function Celebration({ earned, delay = 1300 }: { earned: Earned; delay?: 
 
   if (!worth) return null;
   return (
-    <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => setOpen(false)}>
+    <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
       {open && (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <Animated.View entering={fadeIn(200)} exiting={fadeOut(150)} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,17,17,0.6)' }}>
-            <Pressable style={{ flex: 1 }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+            <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close" />
           </Animated.View>
           <Animated.View entering={pop(0)} style={{ width: '100%', maxWidth: 400 }} accessibilityViewIsModal>
             <Card shadow={C.green} offset={5}>
@@ -95,7 +108,7 @@ export function Celebration({ earned, delay = 1300 }: { earned: Earned; delay?: 
                   </View>
                 )}
 
-                <Button title="Continue" onPress={() => setOpen(false)} style={{ alignSelf: 'stretch', marginTop: 18 }} />
+                <Button title="Continue" onPress={close} style={{ alignSelf: 'stretch', marginTop: 18 }} />
               </View>
             </Card>
           </Animated.View>

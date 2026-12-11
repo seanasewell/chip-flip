@@ -20,6 +20,8 @@ export interface Friendship {
   /** Accepted, or a pending request you received / sent. */
   kind: 'friend' | 'incoming' | 'sent';
   since: number;
+  /** You sent the request (so an accepted one is news to you). */
+  mine: boolean;
 }
 
 interface State {
@@ -84,7 +86,7 @@ export const friends = {
           const other = people.get(otherId);
           if (!other) return null; // they deleted their account
           const kind: Friendship['kind'] = r.status === 'accepted' ? 'friend' : r.requester === me ? 'sent' : 'incoming';
-          return { id: r.id, other, kind, since: Date.parse(r.accepted_at ?? r.created_at) };
+          return { id: r.id, other, kind, since: Date.parse(r.accepted_at ?? r.created_at), mine: r.requester === me };
         })
         .filter((x): x is Friendship => !!x)
         .sort((a, b) => (a.kind === 'friend' && b.kind === 'friend' ? a.other.name.localeCompare(b.other.name) : b.since - a.since));
