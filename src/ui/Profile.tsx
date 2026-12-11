@@ -9,9 +9,9 @@ import { profile, useProfile } from '@/lib/profile';
 import { Bar } from './Bar';
 import { useSoundSettings } from './GameScreen';
 import { Icon } from './icons';
+import { EditableAvatar } from './PhotoPicker';
 import { Button, Card, Display, IconButton, Label, Paper, Row, Segmented, Sheet, T, Toggle } from './kit';
 import { LevelBadge, TIER_LEVELS, tierColor } from './LevelBadge';
-import { Avatar } from './Players';
 import { RulesList } from './Rules';
 import { PROVIDER_NAME, ProviderButtons } from './SignIn';
 import { PageHeader } from './Tabs';
@@ -98,7 +98,7 @@ export function Profile({ onSettings, onAchievements, onFriends }: { onSettings:
       <PageHeader title="Profile" top={insets.top} right={<IconButton name="settings" onPress={onSettings} label="Settings" size={38} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Avatar glyph={(me?.name[0] ?? 'Y').toUpperCase()} hue={230} size={92} you />
+          <EditableAvatar size={92} />
           <Display size={26}>{me?.name ?? 'You'}</Display>
           <FriendsPill onPress={onFriends} />
         </View>
@@ -289,6 +289,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
                 {email ? ` (${email})` : ''}
               </T>
             )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+              <EditableAvatar size={56} />
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: F.bodyBold }}>Profile photo</T>
+                <T style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>Tap your picture to change it. Other players see it at the table.</T>
+              </View>
+            </View>
             <T style={{ fontSize: 12.5, color: C.muted, marginBottom: 6 }}>Display name</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput

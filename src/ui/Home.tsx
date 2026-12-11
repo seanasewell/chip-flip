@@ -21,7 +21,7 @@ import { C, F, applySideColors, sideColor } from './theme';
 
 const ORDER: GameModeId[] = ['h2h', 'ffa3', 'teams', 'teams3v3', 'teams3'];
 
-/** Play tab: rule ribbons, resume card and game modes. */
+/** Lobby tab: rule ribbons, resume card and game modes. */
 export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onLevel: () => void }) {
   useGame(); // re-render when a match is saved or cleared
   applySideColors();

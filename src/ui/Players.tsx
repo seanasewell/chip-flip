@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
 import { MODES } from '@/core/board';
@@ -7,13 +8,17 @@ import { ChipIcon } from './Chip';
 import { Badge } from './kit';
 import { anton, C, sideColor } from './theme';
 
-/** Letter avatar in the player's color. */
-export function Avatar({ glyph, hue, size, you = false }: { glyph: string; hue: number; size: number; you?: boolean }) {
+/** The player's photo, or a letter in their color. */
+export function Avatar({ glyph, hue, size, you = false, photo }: { glyph: string; hue: number; size: number; you?: boolean; photo?: string | null }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: C.ink, backgroundColor: you ? C.blue : `hsl(${hue}, 85%, 58%)`, alignItems: 'center', justifyContent: 'center' }}>
-      <Text allowFontScaling={false} style={{ ...anton(size * 0.48), color: C.white }}>
-        {glyph}
-      </Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: C.ink, backgroundColor: you ? C.blue : `hsl(${hue}, 85%, 58%)`, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {photo ? (
+        <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+      ) : (
+        <Text allowFontScaling={false} style={{ ...anton(size * 0.48), color: C.white }}>
+          {glyph}
+        </Text>
+      )}
     </View>
   );
 }
@@ -22,7 +27,7 @@ export function SeatAvatar({ seat, size, badge = true }: { seat: Seat; size: num
   const c = sideColor(seat.side);
   return (
     <View style={{ width: badge ? size + 6 : size, height: badge ? size + 6 : size }}>
-      <Avatar glyph={seat.glyph} hue={seat.hue} size={size} you={seat.kind === 'you'} />
+      <Avatar glyph={seat.glyph} hue={seat.hue} size={size} you={seat.kind === 'you'} photo={seat.photo} />
       {badge && (
         <View style={{ position: 'absolute', right: 0, bottom: 0 }}>
           <ChipIcon color={c} size={Math.round(size * 0.46)} mark={0.55} />
@@ -68,7 +73,7 @@ export function PlayerStrip({ m, activeId }: { m: MatchState; activeId: string |
               <View style={{ flexDirection: 'row' }}>
                 {seats.map((s, k) => (
                   <View key={s.id} style={{ marginLeft: k ? -av * 0.4 : 0 }}>
-                    <Avatar glyph={s.glyph} hue={s.hue} size={av} you={s.kind === 'you'} />
+                    <Avatar glyph={s.glyph} hue={s.hue} size={av} you={s.kind === 'you'} photo={s.photo} />
                   </View>
                 ))}
               </View>

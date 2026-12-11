@@ -1,5 +1,5 @@
 // First-run tutorial: a one-minute warm-up on the real board, shown on the
-// Play tab right after someone signs in for the first time (or reopened
+// Lobby tab right after someone signs in for the first time (or reopened
 // from How to play). Ported from the web build's tutorial.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';

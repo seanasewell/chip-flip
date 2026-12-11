@@ -68,6 +68,15 @@
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
           "delayAppMeasurementInit": true
         }
+      ],
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Chip Flip uses your photos so you can pick a profile picture that other players see.",
+          "cameraPermission": "Chip Flip uses the camera so you can take a profile picture that other players see.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

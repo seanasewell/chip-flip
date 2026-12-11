@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { fadeIn, fadeUp } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { profile, useProfile } from '@/lib/profile';
+import { CameraBadge, PhotoSheet } from './PhotoPicker';
+import { Avatar } from './Players';
 import { ProviderButtons } from './SignIn';
 import { Button, Display, Paper, T } from './kit';
 import { WelcomeLogo } from './Logo';
@@ -26,6 +28,14 @@ export function Welcome() {
     setName(needsName);
   }
   const ok = name.trim().length >= 1;
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const finish = () => {
+    if (!ok) return;
+    profile.create(name);
+    // Uploads in the background; the letter avatar shows until it's saved.
+    if (photo) void profile.setPhoto(photo);
+  };
 
   return (
     <Paper>
@@ -50,10 +60,20 @@ export function Welcome() {
           <Animated.View entering={fadeIn()} style={{ flex: 1 }}>
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <Animated.View entering={fadeUp()}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 22 }}>
+                  <Pressable onPress={() => setPhotoOpen(true)} accessibilityRole="button" accessibilityLabel={photo ? 'Change your photo' : 'Add a photo'} hitSlop={8}>
+                    <Avatar glyph={(name.trim()[0] ?? '?').toUpperCase()} hue={230} size={84} you photo={photo} />
+                    <CameraBadge size={30} />
+                  </Pressable>
+                  <Pressable onPress={() => setPhotoOpen(true)} style={{ flex: 1 }} accessibilityRole="button">
+                    <T style={{ fontFamily: F.bodyBold, fontSize: 15 }}>{photo ? 'Looking good!' : 'Add a photo'}</T>
+                    <T style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{photo ? 'Tap to change it.' : 'Optional. Other players see it at the table.'}</T>
+                  </Pressable>
+                </View>
                 <Display size={44}>
                   What should{'\n'}we call you?
                 </Display>
-                <T style={{ marginTop: 14, color: C.muted, fontSize: 14 }}>Shown to the other players at the table. You can change it later in Settings.</T>
+                <T style={{ marginTop: 14, color: C.muted, fontSize: 14 }}>Shown to the other players at the table. You can change your name and photo later in Settings.</T>
                 <TextInput
                   value={name}
                   onChangeText={(t) => setName(t.slice(0, 14))}
@@ -62,12 +82,13 @@ export function Welcome() {
                   autoFocus
                   autoCapitalize="words"
                   returnKeyType="done"
-                  onSubmitEditing={() => ok && profile.create(name)}
+                  onSubmitEditing={finish}
                   style={{ marginTop: 18, height: 54, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.bodyBold, fontSize: 18, color: C.ink }}
                 />
               </Animated.View>
             </View>
-            <Button title="Let's play" icon="arrow" disabled={!ok} onPress={() => profile.create(name)} />
+            <Button title="Let's play" icon="arrow" disabled={!ok} onPress={finish} />
+            <PhotoSheet open={photoOpen} onClose={() => setPhotoOpen(false)} hasPhoto={!!photo} onPicked={setPhoto} onRemove={() => setPhoto(null)} />
           </Animated.View>
         )}
         </View>

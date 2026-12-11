@@ -1,4 +1,4 @@
-// Online head to head: the Play tab card, the lobby (finding an opponent or
+// Online head to head: the Lobby tab card, the lobby (finding an opponent or
 // waiting on a friend's answer) and the incoming-invite pop-up.
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
@@ -13,7 +13,7 @@ import { pop } from './motion';
 import { haptic, sfx } from './sound';
 import { C, F } from './theme';
 
-/** An online match still in progress (to rejoin from the Play tab). */
+/** An online match still in progress (to rejoin from the Lobby tab). */
 export function useActiveOnline(): string | null {
   const { online: conn } = useProfile();
   const [id, setId] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function useActiveOnline(): string | null {
   return id;
 }
 
-/** Play tab: play someone online right now (or rejoin a match). */
+/** Lobby tab: play someone online right now (or rejoin a match). */
 export function OnlineCard() {
   const { online: conn } = useProfile();
   const active = useActiveOnline();

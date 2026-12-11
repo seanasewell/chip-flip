@@ -57,7 +57,7 @@ export function Results() {
           <Animated.View entering={pop()} style={{ flexDirection: 'row' }}>
             {winners.map((s, k) => (
               <View key={s.id} style={{ marginLeft: k ? -14 : 0 }}>
-                <Avatar glyph={s.glyph} hue={s.hue} size={teams ? 76 : 96} you={s.kind === 'you'} />
+                <Avatar glyph={s.glyph} hue={s.hue} size={teams ? 76 : 96} you={s.kind === 'you'} photo={s.photo} />
               </View>
             ))}
           </Animated.View>
@@ -170,7 +170,7 @@ export function Results() {
             />
           )}
           <Button title="Play again" icon="arrow" onPress={() => void ads.maybeShow().finally(() => game.playAgain())} />
-          <Button title="Back to Play" variant="ghost" onPress={() => void ads.maybeShow().finally(() => game.exit())} />
+          <Button title="Back to lobby" variant="ghost" onPress={() => void ads.maybeShow().finally(() => game.exit())} />
         </View>
       </View>
       {!casual && earned && <Celebration earned={earned} />}

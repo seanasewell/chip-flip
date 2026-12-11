@@ -11,6 +11,7 @@ export interface Player {
   id: string;
   name: string;
   code: string;
+  photo: string | null;
 }
 
 export interface Friendship {
@@ -40,8 +41,8 @@ const set = (p: Partial<State>) => {
 const uid = () => profile.get().userId;
 
 type Row = { id: number; requester: string; addressee: string; status: 'pending' | 'accepted'; created_at: string; accepted_at: string | null };
-type ProfileRow = { id: string; name: string; friend_code: string };
-const toPlayer = (p: ProfileRow): Player => ({ id: p.id, name: p.name, code: p.friend_code });
+type ProfileRow = { id: string; name: string; friend_code: string; photo_url: string | null };
+const toPlayer = (p: ProfileRow): Player => ({ id: p.id, name: p.name, code: p.friend_code, photo: p.photo_url ?? null });
 
 /** Friend codes are typed loosely: spaces, dashes and lower case are fine. */
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -73,7 +74,7 @@ export const friends = {
       const others = [...new Set(list.map((r) => (r.requester === me ? r.addressee : r.requester)))];
       const people = new Map<string, Player>();
       if (others.length) {
-        const { data: ps, error } = await supabase.from('profiles').select('id, name, friend_code').in('id', others);
+        const { data: ps, error } = await supabase.from('profiles').select('id, name, friend_code, photo_url').in('id', others);
         if (error) throw error;
         (ps as ProfileRow[]).forEach((p) => people.set(p.id, toPlayer(p)));
       }
@@ -100,9 +101,9 @@ export const friends = {
     if (!me || q.length < 2) return [];
     try {
       const code = cleanCode(q);
-      const byCode = code.length === 6 ? supabase.from('profiles').select('id, name, friend_code').eq('friend_code', code).limit(1) : null;
+      const byCode = code.length === 6 ? supabase.from('profiles').select('id, name, friend_code, photo_url').eq('friend_code', code).limit(1) : null;
       const like = q.replace(/[%_\\]/g, (c) => `\\${c}`);
-      const byName = supabase.from('profiles').select('id, name, friend_code').ilike('name', `${like}%`).neq('id', me).order('name').limit(20);
+      const byName = supabase.from('profiles').select('id, name, friend_code, photo_url').ilike('name', `${like}%`).neq('id', me).order('name').limit(20);
       const [a, b] = await Promise.all([byCode ?? Promise.resolve({ data: [], error: null }), byName]);
       if (a.error || b.error) return null;
       const seen = new Set<string>();

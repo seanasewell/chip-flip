@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { C } from './theme';
 
-export type IconName = 'menu' | 'sound' | 'mute' | 'arrow' | 'back' | 'eye' | 'floppy' | 'hourglass' | 'smiley' | 'settings' | 'close' | 'book' | 'door' | 'flag' | 'music' | 'check' | 'trophy' | 'wrench';
+export type IconName = 'menu' | 'sound' | 'mute' | 'arrow' | 'back' | 'eye' | 'floppy' | 'hourglass' | 'smiley' | 'settings' | 'close' | 'book' | 'door' | 'flag' | 'music' | 'check' | 'trophy' | 'wrench' | 'camera' | 'image';
 
 export function Icon({ name, size = 22, color = C.ink, stroke = 2.2 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const p = { stroke: color, strokeWidth: stroke, fill: 'none', strokeLinecap: 'square' as const, strokeLinejoin: 'miter' as const };
@@ -15,6 +15,23 @@ export function Icon({ name, size = 22, color = C.ink, stroke = 2.2 }: { name: I
     case 'arrow': body = <Path d="M7 17 17 7M8.5 7H17v8.5" {...p} />; break;
     case 'back': body = <Path d="M20 12H5M11 5.5 4.5 12l6.5 6.5" {...p} />; break;
     case 'close': body = <Path d="M5 5l14 14M19 5 5 19" {...p} />; break;
+    case 'camera':
+      body = (
+        <>
+          <Path d="M3 7.5h4.5L9 5h6l1.5 2.5H21V19H3Z" {...p} />
+          <Circle cx={12} cy={13} r={3.6} {...p} />
+        </>
+      );
+      break;
+    case 'image':
+      body = (
+        <>
+          <Rect x={3} y={4} width={18} height={16} {...p} />
+          <Path d="M3 17l5-5 4 4 3-3 6 6" {...p} />
+          <Circle cx={15.5} cy={8.5} r={1.6} fill={color} />
+        </>
+      );
+      break;
     case 'check': body = <Path d="M4 12.5 9.5 18 20 6.5" {...p} />; break;
     case 'eye':
       body = (

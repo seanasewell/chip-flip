@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { kv } from './kv';
 import { progress } from './progress';
 import { linkProvider, signInWithProvider, type Provider, type SocialResult } from './social';
+import { photosFor, removePhotos, rememberPhoto, uploadPhoto } from './photo';
 import { purchases } from './purchases';
 import { supabase, supabaseConfigured } from './supabase';
 
@@ -16,6 +17,8 @@ export interface Profile {
   name: string;
   hue: number;
   createdAt: number;
+  /** Public URL of the player's photo, or null for a letter avatar. */
+  photo?: string | null;
 }
 
 export interface PlayerRecord {
@@ -43,6 +46,7 @@ export interface LeaderRow {
   name: string;
   score: number;
   me: boolean;
+  photo: string | null;
 }
 
 export type Online = 'off' | 'connecting' | 'on';
@@ -155,10 +159,10 @@ async function doConnect() {
     progress.load(uid);
     set({ userId: uid, provider, email: provider ? user.email ?? null : null });
     // Profile: the server copy wins; a name chosen offline is sent up.
-    const { data: row } = await supabase.from('profiles').select('name').eq('id', uid).maybeSingle();
+    const { data: row } = await supabase.from('profiles').select('name, photo_url').eq('id', uid).maybeSingle();
     const local = state.profile;
-    if (row?.name && (!local || local.name !== row.name)) {
-      const p: Profile = { id: uid, name: row.name, hue: 230, createdAt: local?.createdAt ?? Date.now() };
+    if (row?.name && (!local || local.name !== row.name || (local.photo ?? null) !== (row.photo_url ?? null))) {
+      const p: Profile = { id: uid, name: row.name, hue: 230, createdAt: local?.createdAt ?? Date.now(), photo: row.photo_url ?? null };
       kv.set(PROFILE_KEY, JSON.stringify(p));
       set({ profile: p });
     } else if (!row && local) {
@@ -225,6 +229,44 @@ export const profile = {
     set({ profile: p });
     if (state.userId) void supabase.from('profiles').upsert({ id: state.userId, name: p.name });
   },
+  /** Uploads a new photo (a local file from pickPhoto) and shows it right
+   *  away. Returns false if it couldn't be saved; the old photo stays. */
+  async setPhoto(uri: string): Promise<boolean> {
+    await profile.connect();
+    const uid = state.userId;
+    const before = state.profile;
+    if (!uid || !before || state.online !== 'on') return false;
+    set({ profile: { ...before, photo: uri } });
+    const url = await uploadPhoto(uid, uri);
+    const saved = url ? !(await supabase.from('profiles').upsert({ id: uid, name: (state.profile ?? before).name, photo_url: url })).error : false;
+    const now = state.profile;
+    if (!saved || !url) {
+      if (now) set({ profile: { ...now, photo: before.photo ?? null } });
+      if (url) void removePhotos(uid, before.photo);
+      return false;
+    }
+    const p = { ...(now ?? before), photo: url };
+    kv.set(PROFILE_KEY, JSON.stringify(p));
+    set({ profile: p });
+    rememberPhoto(uid, url);
+    void removePhotos(uid, url);
+    return true;
+  },
+  /** Back to the letter avatar. */
+  async removePhoto(): Promise<boolean> {
+    await profile.connect();
+    const uid = state.userId;
+    const p0 = state.profile;
+    if (!uid || !p0 || state.online !== 'on') return false;
+    const { error } = await supabase.from('profiles').upsert({ id: uid, name: p0.name, photo_url: null });
+    if (error) return false;
+    const p = { ...p0, photo: null };
+    kv.set(PROFILE_KEY, JSON.stringify(p));
+    set({ profile: p });
+    rememberPhoto(uid, null);
+    void removePhotos(uid, null);
+    return true;
+  },
   /** Opponent strength for the next ranked match, from the server when
    *  connected. Null means use the offline rating. */
   takeOpponent(): { opp: number; skill: number } | null {
@@ -279,6 +321,7 @@ export const profile = {
   /** Deletes the server account and everything on this device. */
   async deleteAccount(): Promise<boolean> {
     if (state.userId) {
+      await removePhotos(state.userId, null);
       const { error } = await supabase.rpc('delete_account');
       if (error) return false;
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -295,7 +338,9 @@ export const profile = {
     if (state.online !== 'on') return null;
     const { data, error } = await supabase.rpc('leaderboard', { p_metric: metric, p_period: period, p_limit: 50 });
     if (error || !data) return null;
-    return (data as { rank: number; user_id: string; name: string; score: number; is_me: boolean }[]).map((x) => ({ rank: Number(x.rank), userId: x.user_id, name: x.name, score: Number(x.score), me: x.is_me }));
+    const rows = data as { rank: number; user_id: string; name: string; score: number; is_me: boolean }[];
+    const photos = await photosFor(rows.map((x) => x.user_id)).catch(() => new Map<string, string | null>());
+    return rows.map((x) => ({ rank: Number(x.rank), userId: x.user_id, name: x.name, score: Number(x.score), me: x.is_me, photo: x.is_me ? state.profile?.photo ?? null : photos.get(x.user_id) ?? null }));
   },
 };
 

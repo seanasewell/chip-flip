@@ -34,7 +34,7 @@ export function ChipFlipApp() {
   const [tab, setTab] = useState<Tab>('play');
   const [page, setPage] = useState<Page | null>(null);
 
-  // Whoever signs in (or starts as a guest) lands on the Play tab, never on
+  // Whoever signs in (or starts as a guest) lands on the Lobby tab, never on
   // the tab the previous player left open.
   const uid = profile?.id ?? null;
   const [lastUid, setLastUid] = useState(uid);

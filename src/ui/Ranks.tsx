@@ -80,7 +80,7 @@ export function Ranks() {
 
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-            <Avatar glyph={(me?.name[0] ?? 'Y').toUpperCase()} hue={230} size={44} you />
+            <Avatar glyph={(me?.name[0] ?? 'Y').toUpperCase()} hue={230} size={44} you photo={me?.photo} />
             <View style={{ flex: 1 }}>
               <T style={{ fontSize: 12, color: C.muted }}>Your rank</T>
               <Text allowFontScaling={false} style={{ ...anton(26), color: C.ink, textTransform: 'uppercase' }}>
@@ -118,7 +118,7 @@ export function Ranks() {
                   <View style={{ width: 26, alignItems: 'center' }}>
                     {r.rank <= 3 ? <Text style={{ fontSize: 20 }}>{MEDAL[r.rank - 1]}</Text> : <Label style={{ fontSize: 13 }}>{r.rank}</Label>}
                   </View>
-                  <Avatar glyph={(r.name[0] ?? '?').toUpperCase()} hue={r.me ? 230 : (r.name.charCodeAt(0) * 47) % 360} size={32} you={r.me} />
+                  <Avatar glyph={(r.name[0] ?? '?').toUpperCase()} hue={r.me ? 230 : (r.name.charCodeAt(0) * 47) % 360} size={32} you={r.me} photo={r.photo} />
                   <T numberOfLines={1} style={{ flex: 1, fontFamily: F.bodyBold }}>
                     {r.me ? `${r.name} (you)` : r.name}
                   </T>

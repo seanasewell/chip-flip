@@ -14,6 +14,7 @@ import { DECK_SIZE, type Action, type CardId, type Difficulty, type GameModeId, 
 import { gameMusic, haptic, resultsMusic, sfx } from '@/ui/sound';
 import { SIDE_COLORS, validColors } from '@/ui/theme';
 import { kv } from './kv';
+import { photosFor } from './photo';
 import { profile } from './profile';
 import { ads } from './ads';
 import { lobby, online, friendlyError, type OnlineView } from './online';
@@ -113,6 +114,7 @@ class GameController {
   private hintId = 0;
   private loaded = false;
   private unwatch: (() => void) | null = null;
+  private seatPhotos = new Map<string, string | null>();
   private onlineStarted = 0;
   private syncing = false;
 
@@ -480,6 +482,7 @@ class GameController {
     this.set({ ...blank(), view: fresh ? 'intro' : 'play', match, config, online: info });
     gameMusic.play(match.id);
     this.unwatch = this.watch(matchId);
+    void this.loadSeatPhotos(matchId);
     if (match.phase === 'over') {
       this.set({ view: 'results' });
       return;
@@ -487,6 +490,19 @@ class GameController {
     this.scheduleTick();
     if (fresh) this.after(reducedMotion() ? 300 : TIMING.intro, () => this.enterPlay());
     else this.beginTurn();
+  }
+
+  /** The opponent's photo, looked up once the match is on screen. */
+  private async loadSeatPhotos(matchId: string) {
+    const ids = (this.state.match?.seats ?? []).map((x) => x.userId).filter((x): x is string => !!x);
+    try {
+      this.seatPhotos = await photosFor(ids);
+    } catch {
+      return;
+    }
+    const m = this.state.match;
+    if (!m || this.state.online?.matchId !== matchId) return;
+    this.set({ match: { ...m, seats: m.seats.map((x) => (x.kind === 'remote' && x.userId ? { ...x, photo: this.seatPhotos.get(x.userId) ?? null } : x)) } });
   }
 
   private watch(matchId: string) {
@@ -534,7 +550,10 @@ class GameController {
     const s = v.state;
     return {
       ...s,
-      seats: s.seats.map((x) => ({ ...x, kind: x.userId === me ? 'you' : 'remote' })),
+      seats: s.seats.map((x) => {
+        const mine = x.userId === me;
+        return { ...x, kind: mine ? 'you' : 'remote', photo: mine ? profile.get().profile?.photo ?? null : (x.userId && this.seatPhotos.get(x.userId)) || null };
+      }),
       rated: undefined,
     };
   }
@@ -826,7 +845,7 @@ export function buildSeats(config: SetupConfig, rated: number | null = null): Se
       side,
       glyph: name[0]?.toUpperCase() ?? '?',
       hue: SIDE_HUES[side % 3] + Math.floor(i / mode.sides) * 16,
-      photo: null,
+      photo: s.kind === 'you' ? me?.photo ?? null : null,
     };
   });
 }

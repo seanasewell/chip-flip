@@ -1,4 +1,4 @@
-// Remove ads: the Play tab offer, the Settings section, the purchase sheet
+// Remove ads: the Lobby tab offer, the Settings section, the purchase sheet
 // and its confirmation, plus the simulated ad used in Expo Go and test builds.
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
@@ -41,7 +41,7 @@ function useRemoveAdsFlow() {
 
 const Check = () => <T style={{ fontSize: 18, lineHeight: 22 }}>✅</T>;
 
-/** Play tab: an offer card that opens the purchase sheet. Gone once ad-free. */
+/** Lobby tab: an offer card that opens the purchase sheet. Gone once ad-free. */
 export function RemoveAdsCard() {
   const st = useAdFree();
   const flow = useRemoveAdsFlow();

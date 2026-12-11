@@ -9,7 +9,7 @@ import { anton, C, F } from './theme';
 export type Tab = 'play' | 'ranks' | 'rewards' | 'profile';
 
 const TABS: { id: Tab; label: string; emoji?: string }[] = [
-  { id: 'play', label: 'Play', emoji: '🎮' },
+  { id: 'play', label: 'Lobby', emoji: '🎮' },
   { id: 'ranks', label: 'Ranks', emoji: '🏆' },
   { id: 'rewards', label: 'Rewards', emoji: '🏅' },
   { id: 'profile', label: 'Profile' },
@@ -30,7 +30,7 @@ export function TabBar({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
                 {t.emoji ? (
                   <Text style={{ fontSize: 22, lineHeight: 26 }}>{t.emoji}</Text>
                 ) : (
-                  <Avatar glyph={(profile?.name[0] ?? 'Y').toUpperCase()} hue={230} size={24} you />
+                  <Avatar glyph={(profile?.name[0] ?? 'Y').toUpperCase()} hue={230} size={24} you photo={profile?.photo} />
                 )}
                 <Text allowFontScaling={false} style={{ fontFamily: F.monoBold, fontSize: 9, letterSpacing: 0.8, textTransform: 'uppercase', color: on ? C.paper : C.muted }}>
                   {t.label}

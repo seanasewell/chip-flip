@@ -125,7 +125,7 @@ function FriendRow({ f, onPress }: { f: Friendship; onPress: () => void }) {
   return (
     <Card offset={3} accent={C.blue}>
       <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-        <Avatar glyph={(f.other.name[0] ?? '?').toUpperCase()} hue={hueOf(f.other.name)} size={36} />
+        <Avatar glyph={(f.other.name[0] ?? '?').toUpperCase()} hue={hueOf(f.other.name)} size={36} photo={f.other.photo} />
         <T numberOfLines={1} style={{ flex: 1, fontFamily: F.bodyBold, fontSize: 15 }}>
           {f.other.name}
         </T>
@@ -157,7 +157,7 @@ function FriendActions({ f, done }: { f: Friendship; done: () => void }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Avatar glyph={(f.other.name[0] ?? '?').toUpperCase()} hue={hueOf(f.other.name)} size={52} />
+        <Avatar glyph={(f.other.name[0] ?? '?').toUpperCase()} hue={hueOf(f.other.name)} size={52} photo={f.other.photo} />
         <View style={{ flex: 1 }}>
           <T style={{ fontFamily: F.bodyBold, fontSize: 17 }}>{f.other.name}</T>
           <T style={{ color: C.muted, fontSize: 13 }}>
@@ -260,7 +260,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               const label = rel?.kind === 'friend' ? 'Friends' : rel?.kind === 'sent' ? 'Sent' : rel?.kind === 'incoming' ? 'Accept' : 'Add';
               return (
                 <Animated.View key={p.id} entering={fadeIn(200)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
-                  <Avatar glyph={(p.name[0] ?? '?').toUpperCase()} hue={hueOf(p.name)} size={36} />
+                  <Avatar glyph={(p.name[0] ?? '?').toUpperCase()} hue={hueOf(p.name)} size={36} photo={p.photo} />
                   <View style={{ flex: 1 }}>
                     <T numberOfLines={1} style={{ fontFamily: F.bodyBold, fontSize: 15 }}>
                       {p.name}
