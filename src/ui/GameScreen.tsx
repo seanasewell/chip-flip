@@ -341,7 +341,7 @@ function Hint({ top }: { top: number }) {
 function MatchMenu({ which, set }: { which: null | 'menu' | 'rules' | 'forfeit' | 'report'; set: (v: null | 'menu' | 'rules' | 'forfeit' | 'report') => void }) {
   const casual = !!game.get().config?.casual;
   const isOnline = !!game.get().online;
-  const opp = isOnline ? game.get().match?.seats.find((x) => x.kind === 'remote' && x.userId) : undefined;
+  const opp = isOnline ? game.get().match?.seats.find((x) => x.kind === 'remote' && x.userId && !x.bot) : undefined;
   const s = useSoundSettings();
   return (
     <>

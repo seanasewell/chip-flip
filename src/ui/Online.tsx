@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { game } from '@/lib/game';
-import { friendlyError, invites, lobby, online, useIncomingInvite, type Invite, type LobbyRequest } from '@/lib/online';
+import { BOT_AFTER_SECONDS, friendlyError, invites, lobby, online, useIncomingInvite, type Invite, type LobbyRequest } from '@/lib/online';
 import { profile, useProfile } from '@/lib/profile';
 import { Button, Card, Display, Label, Paper, T } from './kit';
 import { pop } from './motion';
@@ -94,8 +94,9 @@ export function OnlineLobby({ req }: { req: LobbyRequest }) {
     return () => clearInterval(t);
   }, []);
 
-  // Looking for a match: ask now and every 15 s (keeps your place in line);
-  // a match made by someone else arrives live.
+  // Looking for a match: ask now and every few seconds (keeps your place in
+  // line); a match made by someone else arrives live. After 30 seconds with
+  // nobody found, the server pairs you with a bot.
   useEffect(() => {
     if (req.kind === 'join') {
       open(req.matchId);
@@ -103,14 +104,15 @@ export function OnlineLobby({ req }: { req: LobbyRequest }) {
     }
     if (req.kind !== 'find') return;
     const offNew = online.watchNewMatches((id) => open(id));
+    const started = Date.now();
     const ask = () =>
       profile
         .syncName()
-        .then(() => online.find())
+        .then(() => online.find(Date.now() - started >= BOT_AFTER_SECONDS * 1000))
         .then((r) => r.matchId && open(r.matchId))
         .catch((e) => setMsg(friendlyError(String(e?.message))));
     void ask();
-    const t = setInterval(ask, 15_000);
+    const t = setInterval(ask, 5_000);
     return () => {
       clearInterval(t);
       offNew();
@@ -154,7 +156,8 @@ export function OnlineLobby({ req }: { req: LobbyRequest }) {
   const sub =
     req.kind === 'invite'
       ? `We sent ${req.friendName} an invite.${inviteLeft != null ? ` It expires in ${fmt(inviteLeft)}.` : ''}`
-      : `Looking for a player near your level · ${fmt(secs)}`;
+      : 'If a real player can’t be found within 30 seconds, you’ll play against a bot. It’s still a ranked game, so it counts toward your wins and streaks.';
+  const botLeft = Math.max(0, BOT_AFTER_SECONDS - secs);
 
   return (
     <Paper dark>
@@ -167,6 +170,11 @@ export function OnlineLobby({ req }: { req: LobbyRequest }) {
             </Display>
           </View>
           <T style={{ marginTop: 10, fontSize: 15, lineHeight: 22, color: 'rgba(255,253,246,0.75)' }}>{msg ?? sub}</T>
+          {!msg && req.kind === 'find' && (
+            <T style={{ marginTop: 14, fontFamily: F.bodyBold, fontSize: 17, color: C.paper }} accessibilityLiveRegion="polite">
+              {botLeft > 0 ? `Real player search · ${fmt(botLeft)}` : 'Pairing you with a bot…'}
+            </T>
+          )}
         </View>
         {!msg && <ActivityIndicator color={C.green} size="large" style={{ marginTop: 28, alignSelf: 'flex-start' }} />}
         <View style={{ marginTop: 36, gap: 10 }}>

@@ -37,7 +37,7 @@ export function Results() {
   const winSide = m.sides[m.winnerSide!];
   const won = winSide.index === you.side;
   const teams = MODES[m.mode].teams;
-  const opp = g.online ? m.seats.find((x) => x.kind === 'remote' && x.userId) : undefined;
+  const opp = g.online ? m.seats.find((x) => x.kind === 'remote' && x.userId && !x.bot) : undefined;
   const [reporting, setReporting] = useState(false);
   // After the first finished match (and any rewards pop-up), ask for a rating.
   const [askRating, setAskRating] = useState(false);

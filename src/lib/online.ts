@@ -7,6 +7,8 @@ import type { Action, MatchState } from '@/core/types';
 import { supabase } from './supabase';
 
 export const TURN_SECONDS = 45;
+/** Seconds to look for a real player before playing a bot instead. */
+export const BOT_AFTER_SECONDS = 30;
 
 export interface OnlineView {
   id: string;
@@ -49,7 +51,8 @@ async function call<T>(action: string, body: Record<string, unknown> = {}): Prom
 }
 
 export const online = {
-  find: () => call<{ matchId?: string; waiting?: boolean }>('find'),
+  /** Joins the queue (or returns a match). With `bot`, a player who has waited long enough gets a bot instead. */
+  find: (bot = false) => call<{ matchId?: string; waiting?: boolean; bot?: boolean }>('find', bot ? { bot: true } : {}),
   cancel: () => call<{ ok: true }>('cancel').catch(() => null),
   active: () => call<{ matchId: string | null }>('active'),
   state: (matchId: string) => call<{ match: OnlineView }>('state', { matchId }).then((r) => r.match),

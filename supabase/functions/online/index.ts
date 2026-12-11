@@ -17,6 +17,13 @@ const TURN_MS = 45_000;
 /** Turns in a row a player can miss before they forfeit. */
 const MAX_TIMEOUTS = 3;
 const INVITE_MS = 2 * 60_000;
+/** After this long in the queue with nobody found, the player may get a bot. */
+const BOT_AFTER_MS = 25_000;
+/** The bot's seat. Not a real account: never recorded, reported or paired. */
+const BOT_ID = '00000000-0000-4000-8000-0000000b0700';
+const BOT_NAMES = ['Nova', 'Rook', 'Pixel', 'Echo', 'Jinx', 'Blaze', 'Maple', 'Orbit', 'Juno', 'Ziggy'];
+/** How long the bot "thinks" before its card goes down. */
+const botDelay = () => 1600 + Math.floor(Math.random() * 1800);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -55,6 +62,7 @@ interface Row {
 // ---------------------------------------------------------------- helpers
 
 async function nameOf(uid: string): Promise<string> {
+  if (uid === BOT_ID) return BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
   const { data } = await admin.from('profiles').select('name').eq('id', uid).maybeSingle();
   return (data?.name as string | undefined)?.trim() || 'Player';
 }
@@ -93,11 +101,14 @@ function userOfSeat(s: MatchState, seatId: string) {
 async function save(row: Row, s: MatchState, timeouts: number[], timedOut: string | null = null): Promise<Row> {
   const over = s.phase === 'over';
   const winner = over && s.winnerSide != null ? s.seats.find((x) => x.side === s.winnerSide)!.userId! : null;
+  const nextUser = over ? null : userOfSeat(s, currentSeatId(s));
   const patch = {
     state: viewFor(s, null, timedOut),
     status: over ? 'finished' : 'active',
-    turn_user: over ? null : userOfSeat(s, currentSeatId(s)),
-    deadline: over ? null : new Date(Date.now() + TURN_MS).toISOString(),
+    turn_user: nextUser,
+    // The bot's turn ends after a short "thinking" pause; the app's turn
+    // timer asks the server to play it then.
+    deadline: over ? null : new Date(Date.now() + (nextUser === BOT_ID ? botDelay() : TURN_MS)).toISOString(),
     winner,
     version: row.version + 1,
     updated_at: new Date().toISOString(),
@@ -111,25 +122,27 @@ async function save(row: Row, s: MatchState, timeouts: number[], timedOut: strin
   return data[0] as Row;
 }
 
-/** Ranked results for both players, each rated against the other. */
+/** Ranked results for both players, each rated against the other. Against
+ *  a bot only the real player is recorded, rated as an even match. */
 async function recordResults(s: MatchState) {
   const players = s.seats.map((seat) => ({ seat, uid: seat.userId! }));
   const ratings = await Promise.all(players.map((p) => ratingOf(p.uid)));
+  const vsBot = players.some((p) => p.uid === BOT_ID);
   await Promise.all(
     players.map((p, i) =>
-      admin.rpc('online_record', {
+      p.uid === BOT_ID ? null : admin.rpc('online_record', {
         p_user: p.uid,
         p_match: s.id,
         p_won: s.winnerSide === p.seat.side,
         p_forfeit: s.forfeitedBy === p.seat.id,
         p_sequences: sequenceCount(s, p.seat.side),
-        p_opp: ratings[1 - i],
+        p_opp: vsBot ? ratings[i] : ratings[1 - i],
       }),
     ),
   );
 }
 
-async function createOnlineMatch(users: string[], source: 'queue' | 'invite'): Promise<string> {
+async function createOnlineMatch(users: string[], source: 'queue' | 'invite' | 'bot'): Promise<string> {
   const names = await Promise.all(users.map(nameOf));
   const seats: Seat[] = users.map((uid, i) => ({
     id: `p${i}`,
@@ -140,6 +153,7 @@ async function createOnlineMatch(users: string[], source: 'queue' | 'invite'): P
     hue: [250, 305][i],
     photo: null,
     userId: uid,
+    ...(uid === BOT_ID ? { bot: true } : {}),
   }));
   const id = crypto.randomUUID();
   const s: MatchState = { ...createMatch({ mode: 'h2h', seats, seed: randomSeed() }), id, colors: [0, 1] };
@@ -151,7 +165,7 @@ async function createOnlineMatch(users: string[], source: 'queue' | 'invite'): P
     state: viewFor(s, null),
     turn_user: userOfSeat(s, currentSeatId(s)),
     // A little longer for the first turn while both phones open the match.
-    deadline: new Date(Date.now() + TURN_MS + 8_000).toISOString(),
+    deadline: new Date(Date.now() + (userOfSeat(s, currentSeatId(s)) === BOT_ID ? botDelay() + 2_500 : TURN_MS + 8_000)).toISOString(),
     source,
   });
   if (error) throw new Fail('server', 500);
@@ -172,6 +186,7 @@ async function settleTimeout(row: Row): Promise<Row> {
   const { state, timeouts } = await loadSecret(row.id);
   if (state.phase !== 'playing') return row;
   const seatId = currentSeatId(state);
+  if (userOfSeat(state, seatId) === BOT_ID) return save(row, await botTurn(state, seatId), timeouts);
   const idx = state.seats.findIndex((x) => x.id === seatId);
   const t = timeouts.slice();
   t[idx] = (t[idx] ?? 0) + 1;
@@ -187,6 +202,22 @@ async function settleTimeout(row: Row): Promise<Row> {
     next = again && again.ok ? again.state : forfeit(next, seatId);
   }
   return save(row, next, t, seatId);
+}
+
+/** The bot plays its turn, about as strong as the real player. */
+async function botTurn(state: MatchState, seatId: string): Promise<MatchState> {
+  const human = state.seats.find((x) => x.userId !== BOT_ID)!.userId!;
+  const rating = await ratingOf(human);
+  const level = rating < 950 ? 'easy' : rating > 1150 ? 'hard' : 'medium';
+  let next = state;
+  // A dead-card swap keeps the turn, so allow a couple of tries.
+  for (let i = 0; i < 3 && next.phase === 'playing' && currentSeatId(next) === seatId; i++) {
+    const a = chooseAction(next, seatId, level);
+    const out = a ? play(next, seatId, a) : null;
+    if (!out || !out.ok) break;
+    next = out.state;
+  }
+  return next.phase === 'playing' && currentSeatId(next) === seatId ? forfeit(next, seatId) : next;
 }
 
 async function viewResponse(row: Row, uid: string) {
@@ -213,7 +244,18 @@ async function handle(uid: string, body: Record<string, unknown>) {
       if (current) return { matchId: current };
       const other = await admin.rpc('online_pair', { p_user: uid, p_name: await nameOf(uid), p_rating: await ratingOf(uid) });
       if (other.error) throw new Fail('server', 500);
-      if (!other.data) return { waiting: true };
+      if (!other.data) {
+        // Nobody found for a while: play a bot instead, if the player asked.
+        if (body.bot === true) {
+          const { data: q } = await admin.from('online_queue').select('joined_at').eq('user_id', uid).maybeSingle();
+          if (q && Date.now() - Date.parse(q.joined_at as string) >= BOT_AFTER_MS) {
+            await admin.from('online_queue').delete().eq('user_id', uid);
+            const pair = Math.random() < 0.5 ? [BOT_ID, uid] : [uid, BOT_ID];
+            return { matchId: await createOnlineMatch(pair, 'bot'), bot: true };
+          }
+        }
+        return { waiting: true };
+      }
       const pair = Math.random() < 0.5 ? [other.data as string, uid] : [uid, other.data as string];
       return { matchId: await createOnlineMatch(pair, 'queue') };
     }

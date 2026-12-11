@@ -61,9 +61,9 @@ export function Setup({ mode, onBack }: { mode: GameModeId; onBack: () => void }
             <ChipIcon color={colorOf(side)} size={36} mark={0.39} stroke={2} />
             <View style={{ flex: 1 }}>
               <T numberOfLines={1} style={{ fontFamily: F.bodyBold }}>
-                {s.kind === 'you' ? profile?.name || 'You' : s.kind === 'bot' ? 'Computer' : s.name || 'Player on this device'}
+                {s.kind === 'you' ? profile?.name || 'You' : s.kind === 'bot' ? 'Bot' : s.name || 'Player on this device'}
               </T>
-              <T style={{ fontSize: 12, color: C.muted }}>{s.kind === 'you' ? 'You' : s.kind === 'bot' ? (casual ? DIFFS.find((x) => x.id === s.difficulty)!.label : 'Computer player') : 'Plays on this device'}</T>
+              <T style={{ fontSize: 12, color: C.muted }}>{s.kind === 'you' ? 'You' : s.kind === 'bot' ? (casual ? DIFFS.find((x) => x.id === s.difficulty)!.label : 'Bot player') : 'Plays on this device'}</T>
             </View>
           </View>
           {!m.teams && <ColorPicker colors={colors} side={side} swaps={swaps} onPick={(c) => pick(side, c)} />}
@@ -72,7 +72,7 @@ export function Setup({ mode, onBack }: { mode: GameModeId; onBack: () => void }
               <Segmented
                 value={s.kind}
                 options={[
-                  { id: 'bot', label: 'Computer' },
+                  { id: 'bot', label: 'Bot' },
                   { id: 'local', label: 'On this device' },
                 ]}
                 onChange={(k) => {

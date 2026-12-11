@@ -86,7 +86,7 @@ export function PlayerStrip({ m, activeId }: { m: MatchState; activeId: string |
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <Pips count={sequenceCount(m, side.index)} total={need} side={side.index} size={6} />
-                  {!mode.teams && seats[0].kind === 'bot' && !three && <Badge>CPU</Badge>}
+                  {!mode.teams && (seats[0].kind === 'bot' || seats[0].bot) && !three && <Badge>Bot</Badge>}
                 </View>
               </View>
             </View>

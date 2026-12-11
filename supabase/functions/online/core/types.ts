@@ -42,6 +42,8 @@ export interface Seat {
   glyph: string;
   hue: number;
   photo?: string | null;
+  /** Online: this seat is a bot the server plays (no real player was found). */
+  bot?: boolean;
   /** Set when a local seat is one of the account's friends. */
   friendId?: string;
   /** Online matches: the account playing this seat. */
