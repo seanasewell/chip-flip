@@ -44,8 +44,7 @@ export function Welcome() {
   };
   // After the photo, one page asking to turn on notifications.
   const finish = () => {
-    if (push.shouldAsk()) setStep('notify');
-    else complete();
+    void push.shouldAsk().then((ask) => (ask ? setStep('notify') : complete()));
   };
   const [asking, setAsking] = useState(false);
 

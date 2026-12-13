@@ -27,8 +27,12 @@ if (PUSH_SUPPORTED) {
 let registeredFor: string | null = null;
 
 export const push = {
-  /** Shown once during onboarding. */
-  shouldAsk: () => PUSH_SUPPORTED && !kv.get(ASKED_KEY),
+  /** Onboarding shows the notifications page whenever the phone can still
+   *  show its "Allow notifications?" dialog, even after signing out and back
+   *  in. Once you've allowed or denied it, only Settings can change it. */
+  async shouldAsk(): Promise<boolean> {
+    return (await push.status()) === 'undetermined';
+  },
   markAsked: () => kv.set(ASKED_KEY, String(Date.now())),
 
   async status(): Promise<PushStatus> {
