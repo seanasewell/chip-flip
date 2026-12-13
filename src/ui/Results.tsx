@@ -16,6 +16,7 @@ import { WinConfetti } from './Confetti';
 import { fadeIn, fadeUp, pop } from './motion';
 import { Button, Card, Display, Label, Paper, T } from './kit';
 import { feedback } from '@/lib/feedback';
+import { OpponentCard, RematchButton } from './OnlineAfter';
 import { PlayerSheet } from './PlayerActions';
 import { RatingPrompt } from './RatingPrompt';
 import { ChipIcon } from './Chip';
@@ -23,6 +24,8 @@ import { Avatar, Pips, SeatAvatar } from './Players';
 import { C, F, sideColor } from './theme';
 
 const nameOf = (s: Seat) => (s.kind === 'you' ? 'You' : s.name);
+
+const OnlineCardLabel = () => <Label style={{ marginBottom: 8 }}>You played</Label>;
 
 export function Results() {
   const g = useGame();
@@ -38,6 +41,8 @@ export function Results() {
   const won = winSide.index === you.side;
   const teams = MODES[m.mode].teams;
   const opp = g.online ? m.seats.find((x) => x.kind === 'remote' && x.userId && !x.bot) : undefined;
+  // The online opponent, bot included (a bot rematch starts right away).
+  const rival = g.online ? m.seats.find((x) => x.kind === 'remote') : undefined;
   const [reporting, setReporting] = useState(false);
   // After the first finished match (and any rewards pop-up), ask for a rating.
   const [askRating, setAskRating] = useState(false);
@@ -155,6 +160,12 @@ export function Results() {
             );
           })}
         </View>
+        {opp && (
+          <Animated.View entering={fadeUp(380)} style={{ marginTop: 20 }}>
+            <OnlineCardLabel />
+            <OpponentCard rival={opp} />
+          </Animated.View>
+        )}
         {!casual && earned && earned.achievements.length + earned.challenges.length > 0 && (
           <View style={{ marginTop: 20, gap: 8 }}>
             <Label>Unlocked</Label>
@@ -181,7 +192,8 @@ export function Results() {
               onPress={() => Share.share({ message: `I just won a ${MODES[m.mode].name.toLowerCase()} match of Chip Flip${two ? ` ${seq(you.side)}–${seq(1 - you.side)}` : ''} 🏆 Think you can flip more chips than me?` }).catch(() => {})}
             />
           )}
-          <Button title="Play again" icon="arrow" onPress={() => void ads.maybeShow().finally(() => game.playAgain())} />
+          {g.online && rival && <RematchButton info={g.online} rival={rival} />}
+          <Button title={g.online ? 'Find a new match' : 'Play again'} icon="arrow" variant={g.online ? 'ghost' : 'primary'} onPress={() => void ads.maybeShow().finally(() => game.playAgain())} />
           <Button title="Back to lobby" variant="ghost" onPress={() => void ads.maybeShow().finally(() => game.exit())} />
           {opp && (
             <Pressable onPress={() => setReporting(true)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingTop: 2 }}>

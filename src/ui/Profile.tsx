@@ -372,7 +372,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
             {failed && <T style={{ color: C.red, fontSize: 13, marginTop: 8 }}>Couldn’t reach the server. Check your connection and try again.</T>}
           </View>
         ) : (
-          <Row icon="flag" title="Delete my data" danger onPress={() => setConfirm(true)} />
+          <Row icon="trash" title="Delete my data" danger onPress={() => setConfirm(true)} />
         )}
       </ScrollView>
       <Sheet open={sheet === 'rules'} onClose={() => setSheet(null)} title="How to play">

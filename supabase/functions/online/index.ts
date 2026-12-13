@@ -17,6 +17,8 @@ const TURN_MS = 45_000;
 /** Turns in a row a player can miss before they forfeit. */
 const MAX_TIMEOUTS = 3;
 const INVITE_MS = 2 * 60_000;
+/** After a match ends, both players have this long to ask for a rematch. */
+const REMATCH_MS = 60_000;
 /** After this long in the queue with nobody found, the player may get a bot. */
 const BOT_AFTER_MS = 25_000;
 /** The bot's seat. Not a real account: never recorded, reported or paired. */
@@ -57,6 +59,9 @@ interface Row {
   deadline: string | null;
   winner: string | null;
   version: number;
+  updated_at: string;
+  rematch: string[] | null;
+  rematch_id: string | null;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -142,8 +147,8 @@ async function recordResults(s: MatchState) {
   );
 }
 
-async function createOnlineMatch(users: string[], source: 'queue' | 'invite' | 'bot'): Promise<string> {
-  const names = await Promise.all(users.map(nameOf));
+async function createOnlineMatch(users: string[], source: 'queue' | 'invite' | 'bot' | 'rematch', opts: { id?: string; names?: string[] } = {}): Promise<string> {
+  const names = opts.names ?? (await Promise.all(users.map(nameOf)));
   const seats: Seat[] = users.map((uid, i) => ({
     id: `p${i}`,
     name: names[i],
@@ -155,7 +160,7 @@ async function createOnlineMatch(users: string[], source: 'queue' | 'invite' | '
     userId: uid,
     ...(uid === BOT_ID ? { bot: true } : {}),
   }));
-  const id = crypto.randomUUID();
+  const id = opts.id ?? crypto.randomUUID();
   const s: MatchState = { ...createMatch({ mode: 'h2h', seats, seed: randomSeed() }), id, colors: [0, 1] };
   const { error } = await admin.from('online_matches').insert({
     id,
@@ -231,8 +236,30 @@ async function viewResponse(row: Row, uid: string) {
       turnUser: row.turn_user,
       winner: row.winner,
       state: viewFor(state, uid, row.state?.timedOut ?? null),
+      rematch: rematchOf(row),
     },
   };
+}
+
+/** Who has asked for a rematch, and until when they can. */
+function rematchOf(row: Row) {
+  if (row.status !== 'finished') return null;
+  return { asked: row.rematch ?? [], nextId: row.rematch_id, until: Date.parse(row.updated_at) + REMATCH_MS };
+}
+
+/** Starts the rematch once, whoever gets here first. */
+async function startRematch(row: Row): Promise<string> {
+  const id = crypto.randomUUID();
+  const { data: claimed } = await admin.from('online_matches').update({ rematch_id: id }).eq('id', row.id).is('rematch_id', null).select('id');
+  if (!claimed?.length) {
+    const { data } = await admin.from('online_matches').select('rematch_id').eq('id', row.id).maybeSingle();
+    if (data?.rematch_id) return data.rematch_id as string;
+    throw new Fail('server', 500);
+  }
+  const users = Math.random() < 0.5 ? row.players.slice() : row.players.slice().reverse();
+  const names = users.map((u) => row.names[row.players.indexOf(u)]);
+  await admin.from('online_queue').delete().in('user_id', row.players.filter((u) => u !== BOT_ID));
+  return createOnlineMatch(users, users.includes(BOT_ID) ? 'bot' : 'rematch', { id, names });
 }
 
 // ---------------------------------------------------------------- actions
@@ -307,6 +334,33 @@ async function handle(uid: string, body: Record<string, unknown>) {
       await admin.from('online_invites').update({ match_id: matchId }).eq('id', inv.id);
       await admin.from('online_queue').delete().in('user_id', [uid, inv.from_user]);
       return { matchId };
+    }
+    case 'rematch': {
+      const row = await loadRow(String(body.matchId), uid);
+      if (row.status !== 'finished') throw new Fail('not-over', 409);
+      if (row.rematch_id) return { matchId: row.rematch_id };
+      const on = body.on !== false;
+      if (on && Date.now() > Date.parse(row.updated_at) + REMATCH_MS) throw new Fail('rematch-expired', 410);
+      const other = row.players.find((p) => p !== uid)!;
+      if (on && other !== BOT_ID) {
+        const { data: blocked } = await admin.rpc('is_blocked', { a: uid, b: other });
+        if (blocked) throw new Fail('rematch-expired', 410);
+      }
+      const { data, error } = await admin.rpc('online_rematch_ask', { p_match: row.id, p_user: uid, p_on: on });
+      if (error) throw new Fail('server', 500);
+      const res = (data as { asked: string[]; next_id: string | null }[] | null)?.[0];
+      if (!res) {
+        // Someone already started it.
+        const fresh = await loadRow(row.id, uid);
+        if (fresh.rematch_id) return { matchId: fresh.rematch_id };
+        throw new Fail('rematch-expired', 410);
+      }
+      if (!on) return { ok: true };
+      // The bot always says yes.
+      const both = other === BOT_ID || row.players.every((p) => res.asked.includes(p));
+      if (!both) return { waiting: true };
+      if ((await activeMatchOf(uid)) || (other !== BOT_ID && (await activeMatchOf(other)))) throw new Fail('busy', 409);
+      return { matchId: await startRematch(row) };
     }
     case 'state': {
       const row = await settleTimeout(await loadRow(String(body.matchId), uid));

@@ -19,6 +19,14 @@ export interface OnlineView {
   winner: string | null;
   /** Your hand is real; the opponent's hand and the deck are face down (-1). */
   state: MatchState & { timedOut?: string | null };
+  /** After the match: who asked for a rematch, and until when (ms). */
+  rematch?: RematchInfo | null;
+}
+
+export interface RematchInfo {
+  asked: string[];
+  nextId: string | null;
+  until: number;
 }
 
 export interface Invite {
@@ -31,6 +39,13 @@ export interface Invite {
   match_id: string | null;
   created_at: string;
   expires_at: string;
+}
+
+export interface MatchRow {
+  version: number;
+  status: string;
+  rematch?: string[] | null;
+  rematch_id?: string | null;
 }
 
 export class OnlineError extends Error {}
@@ -61,14 +76,16 @@ export const online = {
   resign: (matchId: string) => call<{ match: OnlineView }>('resign', { matchId }).then((r) => r.match),
   invite: (to: string) => call<{ invite: Invite }>('invite', { to }).then((r) => r.invite),
   cancelInvite: (inviteId: string) => call<{ ok: true }>('cancelInvite', { inviteId }).catch(() => null),
+  /** Ask for a rematch (or take the ask back with `on` false). */
+  rematch: (matchId: string, on = true) => call<{ matchId?: string; waiting?: boolean; ok?: true }>('rematch', { matchId, on }),
   respond: (inviteId: string, accept: boolean) => call<{ matchId?: string; ok?: true }>('respond', { inviteId, accept }),
 
   /** Live changes to one match (each new move bumps its version). */
-  watchMatch(matchId: string, onChange: (row: { version: number; status: string }) => void): () => void {
+  watchMatch(matchId: string, onChange: (row: MatchRow) => void): () => void {
     const ch: RealtimeChannel = supabase
       .channel(`match:${matchId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'online_matches', filter: `id=eq.${matchId}` }, (p) =>
-        onChange(p.new as { version: number; status: string }),
+        onChange(p.new as MatchRow),
       )
       .subscribe();
     return () => void supabase.removeChannel(ch);
@@ -127,6 +144,8 @@ export function friendlyError(code: string): string {
       return 'That invite is no longer available.';
     case 'busy':
       return 'One of you is already in an online match.';
+    case 'rematch-expired':
+      return 'The rematch is no longer available.';
     case 'not-your-turn':
       return "It's not your turn.";
     case 'conflict':

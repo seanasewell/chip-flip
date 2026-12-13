@@ -155,10 +155,11 @@ function TurnClock({ deadline, mine }: { deadline: number | null; mine: boolean 
   }, []);
   if (!deadline) return null;
   const s = Math.max(0, Math.ceil((deadline - now) / 1000));
-  const urgent = mine && s <= 10;
+  // Your last five seconds: red with white text.
+  const urgent = mine && s <= 5;
   return (
-    <View accessibilityLabel={`${s} seconds left in this turn`} style={{ backgroundColor: urgent ? C.orange : C.ink, paddingHorizontal: 5, paddingVertical: 1 }}>
-      <Label style={{ fontSize: 9.5, color: C.paper }}>{`0:${String(Math.min(59, s)).padStart(2, '0')}`}</Label>
+    <View accessibilityLabel={`${s} seconds left in this turn`} style={{ backgroundColor: urgent ? C.red : C.ink, paddingHorizontal: 5, paddingVertical: 1 }}>
+      <Label style={{ fontSize: 9.5, color: urgent ? '#FFFFFF' : C.paper }}>{`0:${String(Math.min(59, s)).padStart(2, '0')}`}</Label>
     </View>
   );
 }

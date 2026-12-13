@@ -165,7 +165,7 @@ function NotificationsSheet({ open, onClose }: { open: boolean; onClose: () => v
         <T style={{ color: C.muted, textAlign: 'center', paddingVertical: 24 }}>Connect to the internet to see friend requests and game invites.</T>
       ) : notes.length === 0 ? (
         <View style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
-          <Icon name="bell" size={30} color={C.muted} />
+          <Icon name="bell" size={30} color={C.ink} />
           <T style={{ fontFamily: F.bodyBold }}>No notifications</T>
           <T style={{ color: C.muted, fontSize: 13, textAlign: 'center' }}>Friend requests and game invites will show up here.</T>
         </View>

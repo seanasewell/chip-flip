@@ -17,7 +17,7 @@ import { kv } from './kv';
 import { photosFor } from './photo';
 import { profile } from './profile';
 import { ads } from './ads';
-import { lobby, online, friendlyError, type OnlineView } from './online';
+import { lobby, online, friendlyError, type OnlineView, type RematchInfo } from './online';
 import { progress, type MatchSummary } from './progress';
 import { START_RATING, RATING_FLOOR, nextRating, opponentRating, ratingToSkill } from './skill';
 
@@ -44,6 +44,8 @@ export interface OnlineInfo {
   deadline: number | null;
   /** Your turn timed out and a card was played for you. */
   timedOut: boolean;
+  /** After the match: who asked for a rematch, and until when. */
+  rematch: RematchInfo | null;
 }
 
 export type View = 'none' | 'intro' | 'play' | 'results';
@@ -267,6 +269,10 @@ class GameController {
 
   /** Leaves the results screen; the finished match is cleared. */
   exit() {
+    const o = this.state.online;
+    const me = profile.get().userId;
+    // Leaving takes back your rematch request.
+    if (o?.rematch && me && o.rematch.asked.includes(me) && !o.rematch.nextId) void online.rematch(o.matchId, false).catch(() => null);
     this.stopOnline();
     this.clearTimers();
     gameMusic.stop();
@@ -508,7 +514,10 @@ class GameController {
   private watch(matchId: string) {
     const offRow = online.watchMatch(matchId, (row) => {
       const o = this.state.online;
-      if (o && o.matchId === matchId && row.version > o.version) void this.sync();
+      if (!o || o.matchId !== matchId) return;
+      if (row.version > o.version) void this.sync();
+      else if (row.rematch_id) void this.joinRematch(row.rematch_id);
+      else if (o.rematch && row.rematch) this.set({ online: { ...o, rematch: { ...o.rematch, asked: row.rematch } } });
     });
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') void this.sync();
@@ -517,6 +526,36 @@ class GameController {
       offRow();
       sub.remove();
     };
+  }
+
+  /** Asks the opponent for a rematch (or takes the ask back). */
+  async askRematch(on = true): Promise<void> {
+    const o = this.state.online;
+    const me = profile.get().userId;
+    if (!o?.rematch || !me) return;
+    const asked = on ? [...new Set([...o.rematch.asked, me])] : o.rematch.asked.filter((x) => x !== me);
+    this.set({ online: { ...o, rematch: { ...o.rematch, asked } } });
+    try {
+      const r = await online.rematch(o.matchId, on);
+      if (r.matchId) await this.joinRematch(r.matchId);
+    } catch (e) {
+      const now = this.state.online;
+      if (now?.matchId === o.matchId && now.rematch) this.set({ online: { ...now, rematch: { ...now.rematch, asked: now.rematch.asked.filter((x) => x !== me) } } });
+      throw e;
+    }
+  }
+
+  private rematching: string | null = null;
+  private async joinRematch(matchId: string) {
+    if (this.rematching === matchId || this.state.online?.matchId === matchId) return;
+    this.rematching = matchId;
+    try {
+      await this.startOnline(matchId);
+    } catch (e) {
+      this.hint(friendlyError(String((e as Error)?.message)));
+    } finally {
+      this.rematching = null;
+    }
   }
 
   private stopOnline() {
@@ -541,7 +580,7 @@ class GameController {
   private infoOf(v: OnlineView): OnlineInfo {
     const me = profile.get().userId;
     const timedOutSeat = v.state.timedOut ? v.state.seats.find((x) => x.id === v.state.timedOut) : null;
-    return { matchId: v.id, version: v.version, deadline: v.deadline ? Date.parse(v.deadline) : null, timedOut: !!timedOutSeat && timedOutSeat.userId === me };
+    return { matchId: v.id, version: v.version, deadline: v.deadline ? Date.parse(v.deadline) : null, timedOut: !!timedOutSeat && timedOutSeat.userId === me, rematch: v.rematch ?? null };
   }
 
   /** The server's match with your seat as "you" and the opponent as remote. */

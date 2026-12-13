@@ -16,15 +16,15 @@ import { Button, Display, Paper, T } from './kit';
 import { WelcomeLogo } from './Logo';
 import { C, F } from './theme';
 
-/** First launch: the animated logo, then the player's name. */
+/** First launch: the animated logo, then name, photo and notifications, one page each. */
 export function Welcome() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { needsName } = useProfile();
-  const [step, setStep] = useState<'hello' | 'name' | 'notify'>('hello');
+  const [step, setStep] = useState<'hello' | 'name' | 'photo' | 'notify'>('hello');
   const [name, setName] = useState('');
   // Signed in with Apple or Google as a new player: straight to the name.
-  const naming = step === 'name' || (needsName !== null && step !== 'notify');
+  const naming = step === 'name' || (needsName !== null && step === 'hello');
   const [prefilled, setPrefilled] = useState(false);
   if (needsName && !prefilled) {
     setPrefilled(true);
@@ -39,9 +39,11 @@ export function Welcome() {
     // Uploads in the background; the letter avatar shows until it's saved.
     if (photo) void profile.setPhoto(photo);
   };
-  // After the name and photo, one page asking to turn on notifications.
+  const toPhoto = () => {
+    if (ok) setStep('photo');
+  };
+  // After the photo, one page asking to turn on notifications.
   const finish = () => {
-    if (!ok) return;
     if (push.shouldAsk()) setStep('notify');
     else complete();
   };
@@ -90,6 +92,36 @@ export function Welcome() {
               />
             </View>
           </Animated.View>
+        ) : step === 'photo' ? (
+          <Animated.View key="photo" entering={fadeIn()} style={{ flex: 1 }}>
+            <Pressable onPress={() => setStep('name')} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={{ alignSelf: 'flex-start', paddingVertical: 12 }}>
+              <Icon name="back" size={24} />
+            </Pressable>
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <Animated.View entering={fadeUp()}>
+                <Pressable onPress={() => setPhotoOpen(true)} accessibilityRole="button" accessibilityLabel={photo ? 'Change your photo' : 'Add a photo'} hitSlop={8} style={{ alignSelf: 'flex-start', marginBottom: 22 }}>
+                  <Avatar glyph={(name.trim()[0] ?? '?').toUpperCase()} hue={230} size={120} you photo={photo} />
+                  <CameraBadge size={38} />
+                </Pressable>
+                <Display size={44}>{photo ? 'Looking\ngood!' : 'Add a\nphoto'}</Display>
+                <T style={{ marginTop: 14, color: C.muted, fontSize: 15, lineHeight: 22 }}>
+                  {photo ? 'Tap your photo to change it.' : 'Optional. Other players see it at the table.'}
+                </T>
+                <T style={{ marginTop: 10, color: C.muted, fontSize: 13 }}>You can change this anytime in Settings.</T>
+              </Animated.View>
+            </View>
+            <View style={{ gap: 10 }}>
+              {photo ? (
+                <Button title="Next" icon="arrow" onPress={finish} />
+              ) : (
+                <>
+                  <Button title="Add a photo" icon="camera" onPress={() => setPhotoOpen(true)} />
+                  <Button title="Skip for now" variant="ghost" onPress={finish} />
+                </>
+              )}
+            </View>
+            <PhotoSheet open={photoOpen} onClose={() => setPhotoOpen(false)} hasPhoto={!!photo} onPicked={setPhoto} onRemove={() => setPhoto(null)} />
+          </Animated.View>
         ) : !naming ? (
           <>
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -105,23 +137,13 @@ export function Welcome() {
             </View>
           </>
         ) : (
-          <Animated.View entering={fadeIn()} style={{ flex: 1 }}>
+          <Animated.View key="name" entering={fadeIn()} style={{ flex: 1 }}>
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <Animated.View entering={fadeUp()}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 22 }}>
-                  <Pressable onPress={() => setPhotoOpen(true)} accessibilityRole="button" accessibilityLabel={photo ? 'Change your photo' : 'Add a photo'} hitSlop={8}>
-                    <Avatar glyph={(name.trim()[0] ?? '?').toUpperCase()} hue={230} size={84} you photo={photo} />
-                    <CameraBadge size={30} />
-                  </Pressable>
-                  <Pressable onPress={() => setPhotoOpen(true)} style={{ flex: 1 }} accessibilityRole="button">
-                    <T style={{ fontFamily: F.bodyBold, fontSize: 15 }}>{photo ? 'Looking good!' : 'Add a photo'}</T>
-                    <T style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{photo ? 'Tap to change it.' : 'Optional. Other players see it at the table.'}</T>
-                  </Pressable>
-                </View>
                 <Display size={44}>
                   What should{'\n'}we call you?
                 </Display>
-                <T style={{ marginTop: 14, color: C.muted, fontSize: 14 }}>Shown to the other players at the table. You can change your name and photo later in Settings.</T>
+                <T style={{ marginTop: 14, color: C.muted, fontSize: 14 }}>Shown to the other players at the table. You can change it later in Settings.</T>
                 <TextInput
                   value={name}
                   onChangeText={(t) => setName(t.slice(0, 14))}
@@ -129,15 +151,14 @@ export function Welcome() {
                   placeholderTextColor={C.faint}
                   autoFocus
                   autoCapitalize="words"
-                  returnKeyType="done"
-                  onSubmitEditing={finish}
+                  returnKeyType="next"
+                  onSubmitEditing={toPhoto}
                   style={{ marginTop: 18, height: 54, borderWidth: 2, borderColor: clean ? C.ink : C.red, backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.bodyBold, fontSize: 18, color: C.ink }}
                 />
                 {!clean && <T style={{ marginTop: 8, color: C.red, fontSize: 13 }}>{NAME_NOT_ALLOWED}</T>}
               </Animated.View>
             </View>
-            <Button title="Let's play" icon="arrow" disabled={!ok} onPress={finish} />
-            <PhotoSheet open={photoOpen} onClose={() => setPhotoOpen(false)} hasPhoto={!!photo} onPicked={setPhoto} onRemove={() => setPhoto(null)} />
+            <Button title="Next" icon="arrow" disabled={!ok} onPress={toPhoto} />
           </Animated.View>
         )}
         </View>

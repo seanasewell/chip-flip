@@ -7,6 +7,7 @@ import Animated from 'react-native-reanimated';
 import { registerSimulatedAdHost } from '@/lib/ads';
 import { purchases, useAdFree } from '@/lib/purchases';
 import { Button, Card, Display, Label, Paper, Sheet, T } from './kit';
+import { Icon } from './icons';
 import { fadeIn } from './motion';
 import { C, F } from './theme';
 
@@ -39,7 +40,7 @@ function useRemoveAdsFlow() {
   return { open: () => setSheet('buy'), sheets };
 }
 
-const Check = () => <T style={{ fontSize: 18, lineHeight: 22 }}>✅</T>;
+const Check = () => <Icon name="check" size={20} stroke={2.6} />;
 
 /** Lobby tab: an offer card that opens the purchase sheet. Gone once ad-free. */
 export function RemoveAdsCard() {
@@ -55,7 +56,7 @@ export function RemoveAdsCard() {
           accessibilityLabel={`Remove ads${st.price ? `, ${st.price}` : ''}`}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, opacity: pressed ? 0.8 : 1 })}
         >
-          <T style={{ fontSize: 26, lineHeight: 32 }}>🚫</T>
+          <Icon name="block" size={26} />
           <View style={{ flex: 1 }}>
             <Display size={19}>Remove ads</Display>
             <T style={{ fontSize: 13, color: C.muted, marginTop: 1 }}>One-time purchase. No subscription.</T>
@@ -81,7 +82,7 @@ export function AdvertisementsSection() {
       <Card accent={st.adFree ? C.green : C.orange}>
         {st.adFree ? (
           <View accessibilityLabel="Ad-free experience. Ads are permanently disabled." style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-            <T style={{ fontSize: 24, lineHeight: 30 }}>🚫</T>
+            <Icon name="block" size={22} />
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: F.bodyBold, fontSize: 15 }}>Ad-free experience</T>
               <T style={{ fontSize: 13, color: C.muted, marginTop: 1 }}>Ads are permanently disabled.</T>
@@ -90,12 +91,12 @@ export function AdvertisementsSection() {
           </View>
         ) : (
           <Pressable onPress={flow.open} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, opacity: pressed ? 0.8 : 1 })}>
-            <T style={{ fontSize: 24, lineHeight: 30 }}>🚫</T>
+            <Icon name="block" size={22} />
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: F.bodyBold, fontSize: 15 }}>Remove ads</T>
               <T style={{ fontSize: 13, color: C.muted, marginTop: 1 }}>Enjoy Chip Flip without interruptions.</T>
             </View>
-            <T style={{ fontSize: 20, color: C.muted }}>›</T>
+            <Icon name="arrow" size={16} />
           </Pressable>
         )}
       </Card>
@@ -136,7 +137,7 @@ function PurchaseSheet({ open, onClose, onSuccess }: { open: boolean; onClose: (
   return (
     <Sheet open={open} onClose={close}>
       <View style={{ alignItems: 'center' }}>
-        <T style={{ fontSize: 46, lineHeight: 56 }}>🚫</T>
+        <Icon name="block" size={46} stroke={2} />
         <Display size={26} style={{ marginTop: 4, textAlign: 'center' }}>
           Play without ads
         </Display>
