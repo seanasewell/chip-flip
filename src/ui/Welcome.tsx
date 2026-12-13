@@ -63,9 +63,9 @@ export function Welcome() {
                   Don’t miss{'\n'}a game
                 </Display>
                 <T style={{ marginTop: 14, color: C.muted, fontSize: 15, lineHeight: 22 }}>
-                  Turn on notifications to hear about it on your phone when a friend invites you to play, sends you a friend request or accepts yours, even when Chip Flip is closed.
+                  Get notified when a friend invites you to play, sends you a friend request or accepts yours.
                 </T>
-                <T style={{ marginTop: 10, color: C.muted, fontSize: 13 }}>You can change this any time in Settings.</T>
+                <T style={{ marginTop: 10, color: C.muted, fontSize: 13 }}>You can change this anytime in Settings.</T>
               </Animated.View>
             </View>
             <View style={{ gap: 10 }}>
