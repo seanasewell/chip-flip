@@ -435,7 +435,7 @@ function PushSection() {
     <>
       <Label style={{ marginTop: 14 }}>Notifications</Label>
       {status === 'granted' ? (
-        <Row icon="bell" title="Push notifications" sub="On · friend requests and game invites" />
+        <Row icon="bell" title="Push notifications" sub="On · tap to change in your phone’s Settings" onPress={() => void Linking.openSettings()} right={<Icon name="arrow" size={16} />} />
       ) : status === 'undetermined' ? (
         <Row icon="bell" title="Turn on notifications" sub="Know when a friend invites you to play" onPress={() => void push.request().then(() => push.status().then(setStatus))} right={<Icon name="arrow" size={16} />} />
       ) : (
