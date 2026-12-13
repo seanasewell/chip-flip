@@ -45,7 +45,7 @@ function FriendsPill({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+export function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <Card style={{ flex: 1 }}>
       <View style={{ padding: 12 }}>

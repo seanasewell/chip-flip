@@ -114,7 +114,7 @@ export function Welcome() {
                 <Button title="Next" icon="arrow" onPress={finish} />
               ) : (
                 <>
-                  <Button title="Add a photo" icon="camera" onPress={() => setPhotoOpen(true)} />
+                  <Button title="Add a photo" onPress={() => setPhotoOpen(true)} />
                   <Button title="Skip for now" variant="ghost" onPress={finish} />
                 </>
               )}

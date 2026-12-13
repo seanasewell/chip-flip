@@ -12,6 +12,7 @@ import { ads } from '@/lib/ads';
 import { purchases } from '@/lib/purchases';
 import { safety } from '@/lib/safety';
 import { notifications } from '@/lib/notifications';
+import { players } from '@/lib/players';
 import { push } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { Friends } from './Friends';
@@ -56,6 +57,8 @@ export function ChipFlipApp() {
     if (online !== 'on') return;
     void safety.refresh();
     void push.register();
+    // Your level and daily streak, for your profile as other players see it.
+    return players.start();
   }, [online, uid]);
 
   // Tapping a push: a game invite opens its pop-up (if it's still open),

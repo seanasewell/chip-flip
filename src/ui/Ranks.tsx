@@ -6,7 +6,8 @@ import { nextWeek, periodRecord, useProgress, weekStart } from '@/lib/progress';
 import { profile, useProfile, type LeaderRow } from '@/lib/profile';
 import { Card, Label, Paper, Segmented, T } from './kit';
 import { useBlocks } from '@/lib/safety';
-import { PlayerSheet, type PlayerRef } from './PlayerActions';
+import { type PlayerRef } from './PlayerActions';
+import { PlayerProfile } from './PlayerProfile';
 import { Avatar } from './Players';
 import { PageHeader } from './Tabs';
 import { anton, C, F } from './theme';
@@ -127,7 +128,7 @@ export function Ranks() {
                   disabled={r.me}
                   onPress={() => setPicked({ id: r.userId, name: r.name, photo: r.photo, hue })}
                   accessibilityRole="button"
-                  accessibilityLabel={r.me ? undefined : `${name}, options`}
+                  accessibilityLabel={r.me ? undefined : `${name}, view profile`}
                 >
                   <Card offset={3} bg={r.me ? '#C9D2FF' : undefined} accent={C.blue}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
@@ -151,7 +152,7 @@ export function Ranks() {
         )}
         <T style={{ textAlign: 'center', color: C.muted, fontSize: 12 }}>Ranked matches only</T>
       </ScrollView>
-      <PlayerSheet player={picked} onClose={() => setPicked(null)} />
+      <PlayerProfile player={picked} onClose={() => setPicked(null)} />
     </Paper>
   );
 }
