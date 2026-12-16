@@ -65,7 +65,7 @@
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-6342663665444024~5305031947",
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-6342663665444024~4498430310",
           "delayAppMeasurementInit": true
         }
       ],

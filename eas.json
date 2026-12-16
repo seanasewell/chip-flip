@@ -17,7 +17,8 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS": "ca-app-pub-6342663665444024/8188673593",
-        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_rzMGGfkNLOuBZjcmEmHSPVGJqdD"
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_rzMGGfkNLOuBZjcmEmHSPVGJqdD",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID": "ca-app-pub-6342663665444024/7022532205"
       }
     }
   },
