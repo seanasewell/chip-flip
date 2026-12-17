@@ -77,7 +77,9 @@ function storeProvider(): Provider | null {
         return owns(customerInfo) ? { kind: 'ok' } : { kind: 'error', message: FRIENDLY };
       } catch (e) {
         if ((e as { userCancelled?: boolean | null }).userCancelled) return { kind: 'cancel' };
-        return { kind: 'error', message: FRIENDLY };
+        // A short store error code helps support tell a store problem from a connection one.
+        const code = (e as { code?: string | number }).code;
+        return { kind: 'error', message: code != null ? `${FRIENDLY} (Code ${code})` : FRIENDLY };
       }
     },
     async restore() {
