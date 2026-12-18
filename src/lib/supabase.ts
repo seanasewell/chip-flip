@@ -5,8 +5,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+// Public values (they ship inside the app). The fallbacks keep over-the-air updates
+// working: eas update with an EAS environment doesn't read this project's .env file.
+const url = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim() || 'https://pgdevqhmhrurkthphqjz.supabase.co';
+const key = (process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim() || 'sb_publishable_26S0I3W08dV1QOl55PeTug_OuYJW4Xq';
 
 export const supabaseConfigured = !!url && !!key;
 
