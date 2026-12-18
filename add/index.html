@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add me on Chip Flip</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; color: #111; background-color: #F3F1EA; background-image: linear-gradient(rgba(17,17,17,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,17,.06) 1px, transparent 1px); background-size: 28px 28px; font: 16px/1.6 'Space Grotesk', system-ui, -apple-system, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 36px 22px 64px; }
+  h1, h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; line-height: 1.05; letter-spacing: .01em; }
+  h1 { font-size: 44px; margin: 22px 0 4px; }
+  h2 { font-size: 24px; margin: 34px 0 8px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
+  a { color: #2D46F0; font-weight: 500; }
+  .muted { color: rgba(17,17,17,.66); font-size: 14px; }
+  .card { background: #FFFDF6; border: 2px solid #111; box-shadow: 5px 5px 0 #39FF6A; padding: 16px 18px; margin: 16px 5px 18px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #111; }
+  .chips { display: flex; gap: 3px; }
+  .chips i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #111; box-sizing: border-box; }
+  .word { font: 700 20px 'Space Mono', monospace; letter-spacing: .02em; }
+  ul { padding-left: 20px; } li { margin: 6px 0; }
+  nav { margin-top: 44px; padding-top: 14px; border-top: 2px solid #111; font-size: 14px; }
+  .code { font: 700 34px 'Space Mono', monospace; letter-spacing: .18em; text-align: center; background: #fff; border: 2px solid #111; padding: 10px 0; margin: 12px 0; }
+  .btn { display: block; text-align: center; font-weight: 700; text-decoration: none; color: #111; border: 2px solid #111; box-shadow: 4px 4px 0 #111; padding: 13px 16px; margin: 12px 4px 12px 0; background: #FFFDF6; }
+  .btn.go { background: #39FF6A; }
+  button.btn { width: calc(100% - 4px); font: inherit; font-weight: 700; cursor: pointer; }
+</style></head><body><main>
+<a class="logo" href="../" aria-label="Chip Flip"><span class="chips" aria-hidden="true"><i style="background:#2D46F0"></i><i style="background:#E8378E"></i><i style="background:#EA5B0C"></i></span><span class="word">CHIP FLIP</span></a>
+<h1>Add me on Chip Flip</h1>
+<p>A friend wants to play Chip Flip with you.</p>
+<div class="card">
+  <div class="muted">Their friend code</div>
+  <div class="code" id="code">······</div>
+  <a class="btn go" id="open" href="chipflip://add">Open in Chip Flip</a>
+  <button class="btn" id="copy" type="button">Copy code</button>
+</div>
+<h2>Don't have Chip Flip yet?</h2>
+<p>Get it free, then come back and tap <b>Open in Chip Flip</b>, or tap Add a friend in the app and paste the code.</p>
+<a class="btn" href="https://apps.apple.com/app/chip-flip-card-board-game/id6845117925">Download on the App Store</a>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.studiosewell.chipflip">Get it on Google Play</a>
+<nav><a href="../support.html">Help and support</a> · <a href="../privacy.html">Privacy policy</a> · <a href="../terms.html">Terms of use</a></nav>
+</main>
+<script>
+  var code = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var appLink = 'chipflip://add?code=' + code;
+  if (code.length === 6) {
+    document.getElementById('code').textContent = code;
+    document.getElementById('open').href = appLink;
+    // Try the app straight away; if it isn't installed the page stays here.
+    setTimeout(function () { location.href = appLink; }, 150);
+  }
+  document.getElementById('copy').onclick = function () {
+    var b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = code; });
+  };
+</script>
+</body></html>
