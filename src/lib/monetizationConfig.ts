@@ -19,10 +19,14 @@ export const REMOVE_ADS_PRODUCT_ID = 'com.studiosewell.chipflip.removeads';
 export const AD_FREE_ENTITLEMENT = 'ad_free';
 
 // Expo only inlines EXPO_PUBLIC_* values written out in full, so each is read by name.
-const ADMOB_IOS = (process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS ?? '').trim();
-const ADMOB_ANDROID = (process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID ?? '').trim();
-const RC_IOS = (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '').trim();
-const RC_ANDROID = (process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '').trim();
+// Release bundles fall back to the production values, because over-the-air updates
+// (eas update) don't get the build profile's env from eas.json. Development and internal test builds never do,
+// so test builds keep using test ads and simulated purchases.
+const prod = (value: string | undefined, fallback: string) => (value ?? '').trim() || (SHOW_DEV_TOOLS ? '' : fallback);
+const ADMOB_IOS = prod(process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_IOS, 'ca-app-pub-6342663665444024/8188673593');
+const ADMOB_ANDROID = prod(process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID, 'ca-app-pub-6342663665444024/7022532205');
+const RC_IOS = prod(process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY, 'appl_rzMGGfkNLOuBZjcmEmHSPVGJqdD');
+const RC_ANDROID = prod(process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY, 'goog_uFrimcQkBPDLHByiuEyIVFQuLNf');
 
 /** Expo Go can't load the AdMob or store SDKs; it uses the simulated services (development only). */
 export const IN_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
