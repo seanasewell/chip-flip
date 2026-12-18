@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import type { Seat } from '@/core/types';
+import { ads } from '@/lib/ads';
 import { friends, useFriends } from '@/lib/friends';
 import { game, type OnlineInfo } from '@/lib/game';
 import { friendlyError } from '@/lib/online';
@@ -50,8 +51,10 @@ export function RematchButton({ info, rival }: { info: OnlineInfo; rival: Seat }
   const ask = (on: boolean) => {
     setErr(null);
     setBusy(on);
-    game
-      .askRematch(on)
+    // A computer rival rematches straight away, so it gets the between-games ad like Play again.
+    // Rematches with real players don't, so neither of you is kept waiting.
+    (on && rival.bot ? ads.maybeShow() : Promise.resolve())
+      .then(() => game.askRematch(on))
       .catch((e) => setErr(friendlyError(String((e as Error)?.message))))
       .finally(() => setBusy(false));
   };
