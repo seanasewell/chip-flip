@@ -1,8 +1,8 @@
 // Chip Flip building blocks: paper background, ink-outlined cards with hard
 // shadows, buttons, labels, segmented controls, toggles and bottom sheets.
 import React, { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
@@ -210,25 +210,28 @@ function useKeyboardOpen() {
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardOpen();
+  // Follows the keyboard frame by frame (on the UI thread), so the sheet rises with it.
+  const kb = useAnimatedKeyboard();
+  const aboveKeyboard = useAnimatedStyle(() => ({ marginBottom: kb.height.value }));
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       {open && (
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Animated.View entering={fadeIn(160)} exiting={fadeOut(140)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,0.45)' }]}>
             <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
           </Animated.View>
-          <Animated.View entering={sheetUp} exiting={sheetDown} style={{ backgroundColor: C.bg, borderTopWidth: 2, borderColor: C.ink, maxHeight: '88%' }}>
+          <Animated.View entering={sheetUp} exiting={sheetDown} style={[{ backgroundColor: C.bg, borderTopWidth: 2, borderColor: C.ink, maxHeight: '88%' }, aboveKeyboard]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 }}>
               <Display size={22} style={{ flex: 1 }}>
                 {title}
               </Display>
               <IconButton name="close" onPress={onClose} label="Close" size={34} />
             </View>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: keyboard ? 12 : insets.bottom + 18 }} bounces={false} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: keyboard ? 36 : insets.bottom + 18 }} bounces={false} keyboardShouldPersistTaps="handled">
               {children}
             </ScrollView>
           </Animated.View>
-        </KeyboardAvoidingView>
+        </View>
       )}
     </Modal>
   );
