@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Share, TextInput, View } from
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { friendLink, friendLinkFor, usePendingFriendCode } from '@/lib/friendLink';
 import { friends, useFriends, type Friendship, type Player } from '@/lib/friends';
 import { lobby } from '@/lib/online';
 import { useProfile } from '@/lib/profile';
@@ -39,7 +40,23 @@ export function Friends({ onBack }: { onBack: () => void }) {
   const shown = (tab === 'friends' ? mine : tab === 'incoming' ? incoming : sent).filter((x) => !filter.trim() || x.other.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const invite = () =>
-    Share.share({ message: `Play Chip Flip with me! Add me as a friend with my code ${f.myCode ?? ''}.` }).catch(() => {});
+    Share.share({ message: `Play Chip Flip with me! Tap to add me as a friend: ${friendLinkFor(f.myCode ?? '')}\n\nOr add me with my code ${f.myCode ?? ''}.` }).catch(() => {});
+
+  // Opened from a friend link: show Add a friend with their code filled in.
+  const linked = usePendingFriendCode();
+  const [startCode, setStartCode] = useState<string | null>(null);
+  const [seenLink, setSeenLink] = useState<string | null>(null);
+  if (linked !== seenLink) {
+    setSeenLink(linked);
+    if (linked) {
+      setStartCode(linked);
+      setAdding(true);
+    }
+  }
+  // Shown: clear it so the next link (even the same code) opens again.
+  useEffect(() => {
+    if (startCode) friendLink.take();
+  }, [startCode]);
 
   return (
     <Paper>
@@ -116,7 +133,14 @@ export function Friends({ onBack }: { onBack: () => void }) {
         </ScrollView>
       )}
 
-      <AddSheet open={adding} onClose={() => setAdding(false)} />
+      <AddSheet
+        open={adding}
+        startCode={startCode}
+        onClose={() => {
+          setAdding(false);
+          setStartCode(null);
+        }}
+      />
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.other.name}>
         {open && (
           <FriendActions
@@ -218,9 +242,15 @@ function FriendActions({ f, done, onSafety }: { f: Friendship; done: () => void;
   );
 }
 
-function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddSheet({ open, startCode, onClose }: { open: boolean; startCode: string | null; onClose: () => void }) {
   const f = useFriends();
   const [q, setQ] = useState('');
+  // A friend link fills in their code.
+  const [lastStart, setLastStart] = useState<string | null>(null);
+  if (startCode !== lastStart) {
+    setLastStart(startCode);
+    if (startCode) setQ(startCode);
+  }
   const [results, setResults] = useState<Player[] | null>([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -265,7 +295,7 @@ function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           autoCapitalize="none"
           style={{ height: 46, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, paddingHorizontal: 12, fontFamily: F.bodyBold, fontSize: 15, color: C.ink }}
         />
-        <View style={{ minHeight: 120, gap: 8 }}>
+        <View style={{ minHeight: q.trim().length >= 2 ? 56 : 0, gap: 8 }}>
           {busy ? (
             <ActivityIndicator color={C.ink} style={{ marginTop: 16 }} />
           ) : results === null ? (

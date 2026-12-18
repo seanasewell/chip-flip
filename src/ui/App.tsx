@@ -10,6 +10,7 @@ import { progress } from '@/lib/progress';
 import { profile as profileStore, useProfile } from '@/lib/profile';
 import { ads } from '@/lib/ads';
 import { purchases } from '@/lib/purchases';
+import { usePendingFriendCode } from '@/lib/friendLink';
 import { safety } from '@/lib/safety';
 import { notifications } from '@/lib/notifications';
 import { players } from '@/lib/players';
@@ -47,6 +48,15 @@ export function ChipFlipApp() {
     setLastUid(uid);
     setTab('play');
     setPage(null);
+  }
+
+  // A friend link opens the Friends page (it shows Add a friend with their code).
+  const linkedCode = usePendingFriendCode();
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const linkKey = linkedCode && uid ? linkedCode : null;
+  if (linkKey !== openedFor) {
+    setOpenedFor(linkKey);
+    if (linkKey && page?.name !== 'friends') setPage({ name: 'friends' });
   }
 
   // Remove ads follows the player (checked with the store, or simulated in Expo Go).

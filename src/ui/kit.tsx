@@ -1,7 +1,7 @@
 // Chip Flip building blocks: paper background, ink-outlined cards with hard
 // shadows, buttons, labels, segmented controls, toggles and bottom sheets.
-import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
@@ -192,13 +192,28 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
-/** Bottom sheet over a dimmed screen. */
+/** Whether the on-screen keyboard is showing. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
+/** Bottom sheet over a dimmed screen. Stays above the keyboard. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardOpen();
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       {open && (
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Animated.View entering={fadeIn(160)} exiting={fadeOut(140)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(17,17,17,0.45)' }]}>
             <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
           </Animated.View>
@@ -209,11 +224,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
               </Display>
               <IconButton name="close" onPress={onClose} label="Close" size={34} />
             </View>
-            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 18 }} bounces={false}>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: keyboard ? 12 : insets.bottom + 18 }} bounces={false} keyboardShouldPersistTaps="handled">
               {children}
             </ScrollView>
           </Animated.View>
-        </View>
+        </KeyboardAvoidingView>
       )}
     </Modal>
   );
