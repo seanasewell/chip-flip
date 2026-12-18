@@ -8,8 +8,8 @@ import { Platform } from 'react-native';
 /** Developer builds (and Expo Go) may simulate ads and purchases. */
 const SHOW_DEV_TOOLS = __DEV__ || process.env.EXPO_PUBLIC_DEV_TOOLS === '1';
 
-/** Show one interstitial after this many completed games . */
-export const GAMES_PER_AD = 3;
+/** Show one interstitial after this many completed games (games run 5–10 minutes). */
+export const GAMES_PER_AD = 1;
 /** Never show an ad this soon after the app starts. */
 export const NO_AD_AFTER_LAUNCH_MS = 60_000;
 

@@ -1,4 +1,4 @@
-// ── Interstitial ads after every 3 completed games ─────────────────────────
+// ── Interstitial ads after completed games (see GAMES_PER_AD) ──────────────
 // A counter saved on the phone. A match counts once, when it ends (won, lost
 // or forfeited). When the count reaches 3, the next
 // time the player leaves a results screen (after any celebrations) one interstitial
