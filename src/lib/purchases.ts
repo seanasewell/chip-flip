@@ -60,6 +60,8 @@ function storeProvider(): Provider | null {
   if (!P) return null;
   let configured = false;
   let product: Awaited<ReturnType<RC['getProducts']>>[number] | null = null;
+  // Purchases must be configured before any other call; start() normally does it, but never rely on that.
+  const ensure = () => { if (!configured) { P.configure({ apiKey: key }); configured = true; } };
   const owns = (info: { entitlements: { active: Record<string, unknown> } }) => !!info.entitlements.active[AD_FREE_ENTITLEMENT];
   return {
     kind: 'store',
@@ -79,6 +81,7 @@ function storeProvider(): Provider | null {
     },
     async purchase() {
       try {
+        ensure();
         if (!product) {
           product = (await P.getProducts([REMOVE_ADS_PRODUCT_ID], P.PRODUCT_CATEGORY.NON_SUBSCRIPTION))[0] ?? null;
           if (!product) return { kind: 'error', message: "Remove ads isn't available right now. Try again later. (The store returned no product)" };
@@ -94,6 +97,7 @@ function storeProvider(): Provider | null {
     },
     async restore() {
       try {
+        ensure();
         const info = await P.restorePurchases();
         return { kind: 'ok', adFree: owns(info) };
       } catch (e) {

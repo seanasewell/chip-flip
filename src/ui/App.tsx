@@ -45,11 +45,15 @@ export function ChipFlipApp() {
   const [lastUid, setLastUid] = useState(uid);
   if (uid !== lastUid) {
     setLastUid(uid);
-    // Remove ads follows the player (checked with the store, or simulated in Expo Go).
-    void purchases.start(uid).then(() => ads.warmUp());
     setTab('play');
     setPage(null);
   }
+
+  // Remove ads follows the player (checked with the store, or simulated in Expo Go).
+  // Runs on launch too, including when the app opens with a player already signed in.
+  useEffect(() => {
+    void purchases.start(uid).then(() => ads.warmUp());
+  }, [uid]);
 
   // The players you've blocked, for hiding them around the app; and this
   // phone's push token, if notifications are on.
