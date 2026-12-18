@@ -35,6 +35,16 @@ interface Provider {
 
 const FRIENDLY = "The purchase didn't go through. Check your connection and try again.";
 
+/** A short description of a store error, so support can tell a store problem from a connection one. */
+function errorDetail(e: unknown): string {
+  const err = (e ?? {}) as { readableErrorCode?: string; code?: string | number; underlyingErrorMessage?: string; message?: string };
+  const parts = [err.readableErrorCode ?? (err.code != null ? `Code ${err.code}` : ''), err.underlyingErrorMessage || err.message || String(e)]
+    .map((p) => (p ?? '').toString().trim())
+    .filter(Boolean);
+  return parts.join(': ').slice(0, 160);
+}
+const withDetail = (msg: string, e: unknown) => `${msg} (${errorDetail(e)})`;
+
 // ── RevenueCat ──
 type RC = typeof import('react-native-purchases').default;
 function loadRevenueCat(): RC | null {
@@ -71,23 +81,23 @@ function storeProvider(): Provider | null {
       try {
         if (!product) {
           product = (await P.getProducts([REMOVE_ADS_PRODUCT_ID], P.PRODUCT_CATEGORY.NON_SUBSCRIPTION))[0] ?? null;
-          if (!product) return { kind: 'error', message: "Remove ads isn't available right now. Try again later." };
+          if (!product) return { kind: 'error', message: "Remove ads isn't available right now. Try again later. (The store returned no product)" };
         }
         const { customerInfo } = await P.purchaseStoreProduct(product);
-        return owns(customerInfo) ? { kind: 'ok' } : { kind: 'error', message: FRIENDLY };
+        if (owns(customerInfo)) return { kind: 'ok' };
+        const active = Object.keys(customerInfo.entitlements.active).join(', ') || 'none';
+        return { kind: 'error', message: `${FRIENDLY} (Store finished but not unlocked. Active: ${active})` };
       } catch (e) {
         if ((e as { userCancelled?: boolean | null }).userCancelled) return { kind: 'cancel' };
-        // A short store error code helps support tell a store problem from a connection one.
-        const code = (e as { code?: string | number }).code;
-        return { kind: 'error', message: code != null ? `${FRIENDLY} (Code ${code})` : FRIENDLY };
+        return { kind: 'error', message: withDetail(FRIENDLY, e) };
       }
     },
     async restore() {
       try {
         const info = await P.restorePurchases();
         return { kind: 'ok', adFree: owns(info) };
-      } catch {
-        return { kind: 'error', message: "Couldn't reach the store to restore purchases. Try again." };
+      } catch (e) {
+        return { kind: 'error', message: withDetail("Couldn't reach the store to restore purchases. Try again.", e) };
       }
     },
   };
