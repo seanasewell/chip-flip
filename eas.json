@@ -11,7 +11,8 @@
       },
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -20,7 +21,8 @@
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_rzMGGfkNLOuBZjcmEmHSPVGJqdD",
         "EXPO_PUBLIC_ADMOB_INTERSTITIAL_ANDROID": "ca-app-pub-6342663665444024/7022532205",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_uFrimcQkBPDLHByiuEyIVFQuLNf"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
