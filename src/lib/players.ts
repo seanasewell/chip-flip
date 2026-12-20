@@ -1,7 +1,7 @@
 // Other players' profiles (opened from the leaderboard), and publishing your
 // own level and daily streak so others can see them. Both are worked out on
 // the phone, like XP.
-import { levelOf, progress } from './progress';
+import { levelOf, progress, type Progress } from './progress';
 import { profile } from './profile';
 import { supabase } from './supabase';
 
@@ -27,9 +27,31 @@ function streakUntil(key: string): string | null {
 let sent = '';
 let timer: ReturnType<typeof setTimeout> | null = null;
 
+// Your level, XP, achievements and daily streak are saved on the server too, so a
+// reinstall or a new phone picks up where you left off. Pulled once per account.
+let pulledFor = '';
+let lastSaved = '';
+
+async function syncProgress(uid: string) {
+  if (pulledFor !== uid && progress.owner() === uid) {
+    const { data, error } = await supabase.rpc('get_progress');
+    if (error) return;
+    const got = (data ?? {}) as { data?: Progress | null; floor?: number };
+    pulledFor = uid;
+    progress.merge(uid, got.data ?? null, got.floor ?? 0);
+  }
+  if (pulledFor !== uid) return;
+  const p = progress.get();
+  const key = JSON.stringify([p.xp, Object.keys(p.unlocked).length, p.streak, p.days.length, p.stats.matchesPlayed]);
+  if (key === lastSaved) return;
+  const { error } = await supabase.rpc('save_progress', { p_data: { ...p, last: null, processed: p.processed.slice(-300) } });
+  if (!error) lastSaved = key;
+}
+
 async function publish() {
   const uid = profile.get().userId;
   if (!uid) return;
+  await syncProgress(uid).catch(() => {});
   const p = progress.get();
   const level = levelOf(p.xp).level;
   const dayStreak = progress.currentStreak();

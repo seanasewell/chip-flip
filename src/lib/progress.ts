@@ -322,6 +322,35 @@ export const progress = {
     state = rollover(state);
     listeners.forEach((l) => l());
   },
+  /** Whose progress this is ('local' before signing in). */
+  owner: () => owner,
+  /**
+   * Combines this phone's progress with the copy saved on the server (another
+   * phone, or before a reinstall) and a floor worked out from ranked history.
+   * Keeps the most of everything; returns true if anything changed here.
+   */
+  merge(id: string, saved: Progress | null, floorXp: number): boolean {
+    if (id !== owner) return false;
+    const here = state;
+    const other = saved?.v === 1 ? { ...blank(), ...saved, stats: { ...blankStats(), ...saved.stats } } : null;
+    const base = other && other.xp > here.xp ? other : here;
+    const next: Progress = {
+      ...base,
+      xp: Math.max(here.xp, other?.xp ?? 0, floorXp),
+      unlocked: { ...(other?.unlocked ?? {}), ...here.unlocked },
+      days: [...new Set([...(other?.days ?? []), ...here.days])].sort().slice(-400),
+      // The streak from whichever copy played most recently; the best of both.
+      streak: {
+        ...(other && other.streak.last > here.streak.last ? other.streak : here.streak),
+        best: Math.max(here.streak.best, other?.streak.best ?? 0),
+      },
+      processed: [...new Set([...(other?.processed ?? []), ...here.processed])].slice(-300),
+      last: here.last,
+    };
+    const changed = JSON.stringify({ ...next, last: null }) !== JSON.stringify({ ...here, last: null });
+    if (changed) commit(rollover(next));
+    return changed;
+  },
   /** New day or week: fresh challenges. */
   refresh() {
     const next = rollover(state);
