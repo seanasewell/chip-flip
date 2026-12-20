@@ -13,6 +13,8 @@ import { safety, useBlocks } from '@/lib/safety';
 import { Icon } from './icons';
 import { Button, Card, T } from './kit';
 import { Avatar } from './Players';
+import { RecordText } from './Rivalry';
+import { useVsRecord } from '@/lib/rivalries';
 import { C, F } from './theme';
 
 function useNow(active: boolean) {
@@ -101,6 +103,8 @@ export function OpponentCard({ rival }: { rival: Seat }) {
     void friends.refresh();
   }, []);
   const id = rival.userId!;
+  // Includes the game that just finished.
+  const vs = useVsRecord(id, true);
   if (blocks.list.some((b) => b.id === id)) return null;
   const rel = list.find((f) => f.other.id === id) ?? null;
 
@@ -136,6 +140,7 @@ export function OpponentCard({ rival }: { rival: Seat }) {
           <T numberOfLines={1} style={{ fontFamily: F.bodyBold, fontSize: 15 }}>
             {rival.name}
           </T>
+          {vs && !failed && <RecordText r={vs} name={rival.name} />}
           <T style={{ color: failed ? C.red : C.muted, fontSize: 12.5 }}>
             {failed ? 'Couldn’t send the request. Try again.' : rel?.kind === 'incoming' ? 'Wants to be your friend' : rel?.kind === 'friend' ? 'In your friends list' : rel?.kind === 'sent' ? 'They’ll see it in their notifications' : 'Enjoyed the game? Add them as a friend.'}
           </T>

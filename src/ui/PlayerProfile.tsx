@@ -8,6 +8,8 @@ import { friends, useFriends } from '@/lib/friends';
 import { players, type PlayerCard } from '@/lib/players';
 import { levelTitle } from '@/lib/progress';
 import { Icon } from './icons';
+import { RecordCard } from './Rivalry';
+import { useVsRecord } from '@/lib/rivalries';
 import { Button, Card, Display, Label, Paper, T } from './kit';
 import { LevelBadge } from './LevelBadge';
 import { PlayerSheet, type PlayerRef } from './PlayerActions';
@@ -38,6 +40,7 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
     void friends.refresh();
   }, []);
 
+  const vs = useVsRecord(player.id, true);
   const c = card !== 'loading' && card !== 'blocked' && card ? card : null;
   const name = c?.name ?? player.name;
   const rate = c && c.played ? `${Math.round((c.wins / c.played) * 100)}%` : '—';
@@ -79,6 +82,7 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
                 </View>
               </View>
             </Card>
+            {vs && <RecordCard r={vs} name={name} />}
             <Card>
               <View style={{ padding: 14 }}>
                 <Label style={{ fontSize: 9.5, opacity: 0.75 }}>Current streak</Label>

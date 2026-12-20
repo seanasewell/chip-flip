@@ -6,6 +6,8 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { friendLink, friendLinkFor, usePendingFriendCode } from '@/lib/friendLink';
+import { rivalries, useVsRecord } from '@/lib/rivalries';
+import { RecordText } from './Rivalry';
 import { friends, useFriends, type Friendship, type Player } from '@/lib/friends';
 import { lobby } from '@/lib/online';
 import { useProfile } from '@/lib/profile';
@@ -43,6 +45,10 @@ export function Friends({ onBack }: { onBack: () => void }) {
     Share.share({ message: `Play Chip Flip with me! Tap to add me as a friend: ${friendLinkFor(f.myCode ?? '')}\n\nOr add me with my code ${f.myCode ?? ''}.` }).catch(() => {});
 
   // Opened from a friend link: show Add a friend with their code filled in.
+  useEffect(() => {
+    void rivalries.refresh();
+  }, []);
+
   const linked = usePendingFriendCode();
   const [startCode, setStartCode] = useState<string | null>(null);
   const [seenLink, setSeenLink] = useState<string | null>(null);
@@ -161,13 +167,17 @@ export function Friends({ onBack }: { onBack: () => void }) {
 }
 
 function FriendRow({ f, onPress }: { f: Friendship; onPress: () => void }) {
+  const vs = useVsRecord(f.kind === 'friend' ? f.other.id : null);
   return (
     <Card offset={3} accent={C.blue}>
       <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
         <Avatar glyph={(f.other.name[0] ?? '?').toUpperCase()} hue={hueOf(f.other.name)} size={36} photo={f.other.photo} />
-        <T numberOfLines={1} style={{ flex: 1, fontFamily: F.bodyBold, fontSize: 15 }}>
-          {f.other.name}
-        </T>
+        <View style={{ flex: 1 }}>
+          <T numberOfLines={1} style={{ fontFamily: F.bodyBold, fontSize: 15 }}>
+            {f.other.name}
+          </T>
+          {vs && <RecordText r={vs} name={f.other.name} />}
+        </View>
         {f.kind === 'incoming' ? (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <SmallButton label="Accept" color={C.green} onPress={() => friends.accept(f)} />
