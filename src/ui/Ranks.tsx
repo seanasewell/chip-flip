@@ -19,7 +19,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const fmt = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 
 function subtitle(metric: Metric, period: Period) {
-  if (metric === 'streak') return 'Longest current win streak';
+  if (metric === 'streak') return 'Longest win streak ever';
   if (period === 'all') return 'Most match wins · All time';
   const now = new Date();
   if (period === 'month') return `Most match wins · ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
@@ -46,7 +46,7 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 
 export function Ranks() {
   const insets = useSafeAreaInsets();
-  const { online, profile: me } = useProfile();
+  const { online, profile: me, record } = useProfile();
   const p = useProgress();
   const [metric, setMetric] = useState<Metric>('wins');
   const [period, setPeriod] = useState<Period>('week');
@@ -71,7 +71,7 @@ export function Ranks() {
 
   const loading = rows === undefined || loadedKey !== key;
   const mine = rows?.find((r) => r.me);
-  const myScore = metric === 'streak' ? p.stats.winStreak : periodRecord(p.stats, period).wins;
+  const myScore = metric === 'streak' ? Math.max(record.bestStreak, mine?.score ?? 0) : periodRecord(p.stats, period).wins;
   const list = (rows ?? []).filter((r) => r.rank <= 50);
 
   return (

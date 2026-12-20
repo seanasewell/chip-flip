@@ -332,7 +332,7 @@ export const profile = {
     set({ online: 'off', userId: null, provider: null, email: null });
     return true;
   },
-  /** Ranks tab: most ranked wins over a period, or longest current win streak. */
+  /** Ranks tab: most ranked wins over a period, or longest win streak ever. */
   async leaderboard(metric: 'wins' | 'streak', period: 'week' | 'month' | 'all'): Promise<LeaderRow[] | null> {
     await profile.connect();
     if (state.online !== 'on') return null;
