@@ -48,9 +48,9 @@ export function useVsRecord(id: string | null | undefined, refresh = false): VsR
   return id ? (all.get(id) ?? null) : null;
 }
 
-/** "You lead Kate 5–3", "Kate leads 5–3" or "Tied 3–3". */
+/** "You lead 5–3", "Kate leads 5–3" or "Tied 3–3". */
 export function recordLine(name: string, r: VsRecord): string {
-  if (r.wins > r.losses) return `You lead ${name} ${r.wins}–${r.losses}`;
+  if (r.wins > r.losses) return `You lead ${r.wins}–${r.losses}`;
   if (r.losses > r.wins) return `${name} leads ${r.losses}–${r.wins}`;
   return `Tied ${r.wins}–${r.losses}`;
 }
