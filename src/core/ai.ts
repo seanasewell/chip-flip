@@ -95,12 +95,31 @@ export function chooseAction(s: MatchState, seatId: string, d: Difficulty, rand:
     if (plain.length && rand() < 0.55) return plain[Math.floor(rand() * plain.length)].action;
     return sorted[0].action;
   }
+  // People overlook things, so bots sometimes do too: now and then they miss a
+  // move that makes a line or wins, or one that blocks four in a row.
+  let pool = sorted;
+  if (pool[0].score >= MAKES_LINE && rand() < MISS_LINE[d]) pool = drop(pool, (x) => x.score >= MAKES_LINE);
+  if (pool[0].score >= BLOCKS_FOUR && pool[0].score < MAKES_LINE && rand() < MISS_BLOCK[d]) {
+    pool = drop(pool, (x) => x.score >= BLOCKS_FOUR && x.score < MAKES_LINE);
+  }
   if (d === "medium") {
-    if (sorted[0].score >= 40000) return sorted[0].action;
-    const top = sorted.filter((x) => x.score >= sorted[0].score - Math.abs(sorted[0].score) * 0.15);
+    if (pool[0].score >= BLOCKS_FOUR) return pool[0].action;
+    const top = pool.filter((x) => x.score >= pool[0].score - Math.abs(pool[0].score) * 0.15);
     return top[Math.floor(rand() * top.length)].action;
   }
-  return sorted[0].action;
+  return pool[0].action;
+}
+
+/** Scores at or above these make a line (or win) / block four in a row. */
+const MAKES_LINE = 100000;
+const BLOCKS_FOUR = 39000;
+/** How often each level misses such a move. */
+const MISS_LINE = { easy: 0.4, medium: 0.12, hard: 0.04 } as const;
+const MISS_BLOCK = { easy: 0.5, medium: 0.3, hard: 0.12 } as const;
+/** The list without the matching moves, or the whole list if nothing else is left. */
+function drop(list: ScoredAction[], skip: (x: ScoredAction) => boolean) {
+  const rest = list.filter((x) => !skip(x));
+  return rest.length ? rest : list;
 }
 
 /** Ranked play: blends the three styles by a strength from 0 to 1, so

@@ -244,7 +244,8 @@ test("AI completes a sequence and blocks a four", () => {
   while (currentSeatId(s) !== me) s = put(s, cellAt(2, 2));
   const fin = cardFor(cellAt(7, 5));
   s = { ...s, hands: { ...s.hands, [me]: [fin, ...s.hands[me].slice(1)] } };
-  const a = chooseAction(s, me, "medium")!;
+  // rand near 1: no slip this time
+  const a = chooseAction(s, me, "medium", () => 0.99)!;
   assert.equal(a.kind === "place" && a.cell, cellAt(7, 5));
 });
 
