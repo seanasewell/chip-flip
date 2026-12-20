@@ -9,7 +9,7 @@ const tone = (r: VsRecord) => (r.wins > r.losses ? C.greenText : r.losses > r.wi
 
 /** "You lead 5–3" in green, red when they lead. */
 export function RecordText({ r, name, size = 12.5 }: { r: VsRecord; name: string; size?: number }) {
-  return <T style={{ fontFamily: F.bodyBold, fontSize: size, color: tone(r) }}>{recordLine(name, r)}</T>;
+  return <T style={{ fontFamily: F.bodyBold, fontSize: size, color: tone(r) }}>{recordLine(r)}</T>;
 }
 
 /** A card with your record against them, shown once you've finished a game together. */
