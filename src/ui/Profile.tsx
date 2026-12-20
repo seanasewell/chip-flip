@@ -3,7 +3,7 @@ import { AppState, Linking, Pressable, ScrollView, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { game } from '@/lib/game';
-import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgress, weekStart, winPct, xpForLevel } from '@/lib/progress';
+import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgress, weekStart, xpForLevel } from '@/lib/progress';
 import { friends, useFriends } from '@/lib/friends';
 import { feedback } from '@/lib/feedback';
 import { push, type PushStatus } from '@/lib/push';
@@ -82,12 +82,21 @@ export function XpSheet({ open, onClose }: { open: boolean; onClose: () => void 
 
 export function Profile({ onSettings, onAchievements, onFriends }: { onSettings: () => void; onAchievements: () => void; onFriends: () => void }) {
   const insets = useSafeAreaInsets();
-  const { profile: me } = useProfile();
+  const { profile: me, record } = useProfile();
+  // The server record counts every ranked match on every phone; this phone's own
+  // stats only count matches played here (and start over on a new install).
+  useEffect(() => {
+    void profile.refreshRecord();
+  }, []);
   const p = useProgress();
   const [xpOpen, setXpOpen] = useState(false);
   const lvl = levelOf(p.xp);
   const streak = progress.currentStreak();
   const s = p.stats;
+  const rec =
+    record.played >= s.matchesPlayed
+      ? { wins: record.wins, played: record.played, best: Math.max(record.bestStreak, s.bestWinStreak) }
+      : { wins: s.matchWins, played: s.matchesPlayed, best: s.bestWinStreak };
   const start = weekStart();
   const today = dayKey();
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -147,12 +156,12 @@ export function Profile({ onSettings, onAchievements, onFriends }: { onSettings:
         </Card>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Stat label="Match wins" value={s.matchWins} />
-          <Stat label="Win rate" value={s.matchesPlayed ? `${winPct(s)}%` : '—'} />
+          <Stat label="Match wins" value={rec.wins} />
+          <Stat label="Win rate" value={rec.played ? `${Math.round((rec.wins / rec.played) * 100)}%` : '—'} />
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Stat label="Matches played" value={s.matchesPlayed} />
-          <Stat label="Best win streak" value={s.bestWinStreak} />
+          <Stat label="Matches played" value={rec.played} />
+          <Stat label="Best win streak" value={rec.best} />
         </View>
 
         <Card accent={C.blue}>
