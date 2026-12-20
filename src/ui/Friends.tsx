@@ -15,6 +15,7 @@ import { Icon } from './icons';
 import { safety } from '@/lib/safety';
 import { Button, Card, Display, Label, Paper, Segmented, Sheet, T } from './kit';
 import { PlayerSheet, type PlayerRef } from './PlayerActions';
+import { PlayerProfile } from './PlayerProfile';
 import { fadeIn, fadeUp } from './motion';
 import { Avatar } from './Players';
 import { C, F } from './theme';
@@ -30,6 +31,8 @@ export function Friends({ onBack }: { onBack: () => void }) {
   const [filter, setFilter] = useState('');
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Friendship | null>(null);
+  // Tapping a friend opens their profile (play online and remove friend are there).
+  const [profileFor, setProfileFor] = useState<PlayerRef | null>(null);
   const [safetyFor, setSafetyFor] = useState<PlayerRef | null>(null);
 
   useEffect(() => {
@@ -131,7 +134,10 @@ export function Friends({ onBack }: { onBack: () => void }) {
             <View style={{ gap: 8 }}>
               {shown.map((x, i) => (
                 <Animated.View key={x.id} entering={fadeUp(Math.min(i, 8) * 30, 300)}>
-                  <FriendRow f={x} onPress={() => setOpen(x)} />
+                  <FriendRow
+                    f={x}
+                    onPress={() => (x.kind === 'friend' ? setProfileFor({ id: x.other.id, name: x.other.name, photo: x.other.photo, hue: hueOf(x.other.name) }) : setOpen(x))}
+                  />
                 </Animated.View>
               ))}
             </View>
@@ -162,6 +168,7 @@ export function Friends({ onBack }: { onBack: () => void }) {
         )}
       </Sheet>
       <PlayerSheet player={safetyFor} onClose={() => setSafetyFor(null)} />
+      <PlayerProfile player={profileFor} onClose={() => setProfileFor(null)} />
     </Paper>
   );
 }

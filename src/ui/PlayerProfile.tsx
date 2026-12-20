@@ -5,6 +5,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { friends, useFriends } from '@/lib/friends';
+import { lobby } from '@/lib/online';
 import { players, type PlayerCard } from '@/lib/players';
 import { levelTitle } from '@/lib/progress';
 import { Icon } from './icons';
@@ -41,6 +42,9 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
   }, []);
 
   const vs = useVsRecord(player.id, true);
+  const { list } = useFriends();
+  const friendship = list.find((f) => f.other.id === player.id && f.kind === 'friend') ?? null;
+  const [removing, setRemoving] = useState(false);
   const c = card !== 'loading' && card !== 'blocked' && card ? card : null;
   const name = c?.name ?? player.name;
   const rate = c && c.played ? `${Math.round((c.wins / c.played) * 100)}%` : '—';
@@ -60,7 +64,23 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
           <Avatar glyph={(name[0] ?? '?').toUpperCase()} hue={player.hue ?? 200} size={92} photo={c?.photo ?? player.photo ?? null} />
           <Display size={26}>{name}</Display>
           {c && <FriendButton id={c.id} name={c.name} photo={c.photo} />}
+          {friendship && (
+            <T style={{ color: C.muted, fontSize: 12.5 }}>
+              Friends since {new Date(friendship.since).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+            </T>
+          )}
         </View>
+        {friendship && card !== 'blocked' && (
+          <Button
+            title={`Play ${name} online`}
+            variant="blue"
+            onPress={() => {
+              onClose();
+              // Once this page has closed, open the invite.
+              setTimeout(() => lobby.open({ kind: 'invite', friendId: player.id, friendName: name }), 400);
+            }}
+          />
+        )}
 
         {card === 'loading' ? (
           <ActivityIndicator color={C.ink} style={{ marginTop: 30 }} />
@@ -102,6 +122,24 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
             <T style={{ textAlign: 'center', color: C.muted, fontSize: 12 }}>Stats count ranked matches only</T>
           </>
         )}
+        {friendship &&
+          (!removing ? (
+            <Button title="Remove friend" variant="ghost" onPress={() => setRemoving(true)} />
+          ) : (
+            <View style={{ gap: 8 }}>
+              <Button
+                title={`Yes, remove ${name}`}
+                variant="danger"
+                onPress={() => {
+                  onClose();
+                  void friends.remove(friendship);
+                }}
+              />
+              <Pressable onPress={() => setRemoving(false)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+                <T style={{ color: C.muted, fontSize: 12.5, textDecorationLine: 'underline' }}>Keep {name} as a friend</T>
+              </Pressable>
+            </View>
+          ))}
         <Pressable onPress={() => setSafety(true)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
           <T style={{ color: C.muted, fontSize: 12.5, textDecorationLine: 'underline' }}>Report or block {player.name}</T>
         </Pressable>
