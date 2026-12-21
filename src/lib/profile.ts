@@ -51,6 +51,15 @@ export interface LeaderRow {
 
 export type Online = 'off' | 'connecting' | 'on';
 
+/** This phone's time zone, so weeks and months start at local midnight. */
+function localTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
+  } catch {
+    return 'America/New_York';
+  }
+}
+
 const PROFILE_KEY = 'cf.profile';
 const RECORD_KEY = 'cf.record';
 const PENDING_KEY = 'cf.pending';
@@ -336,7 +345,7 @@ export const profile = {
   async leaderboard(metric: 'wins' | 'streak', period: 'week' | 'month' | 'all'): Promise<LeaderRow[] | null> {
     await profile.connect();
     if (state.online !== 'on') return null;
-    const { data, error } = await supabase.rpc('leaderboard', { p_metric: metric, p_period: period, p_limit: 50 });
+    const { data, error } = await supabase.rpc('leaderboard', { p_metric: metric, p_period: period, p_limit: 50, p_tz: localTimeZone() });
     if (error || !data) return null;
     const rows = data as { rank: number; user_id: string; name: string; score: number; is_me: boolean }[];
     const photos = await photosFor(rows.map((x) => x.user_id)).catch(() => new Map<string, string | null>());
