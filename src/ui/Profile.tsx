@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, XP_WAYS, dayKey, levelOf, levelTitle, progress, useProgre
 import { friends, useFriends } from '@/lib/friends';
 import { feedback } from '@/lib/feedback';
 import { push, type PushStatus } from '@/lib/push';
+import { shareApp } from '@/lib/shareApp';
 import { NAME_NOT_ALLOWED, nameIsClean } from '@/lib/names';
 import { profile, useProfile } from '@/lib/profile';
 import { Bar } from './Bar';
@@ -177,6 +178,13 @@ export function Profile({ onSettings, onAchievements, onFriends }: { onSettings:
           </Pressable>
         </Card>
         <T style={{ textAlign: 'center', color: C.muted, fontSize: 12 }}>Stats count ranked matches only</T>
+        <Card accent={C.green}>
+          <View style={{ padding: 16, gap: 10 }}>
+            <Display size={22}>Know someone who’d like it?</Display>
+            <T style={{ color: C.muted, fontSize: 13.5, lineHeight: 19 }}>Send them Chip Flip. The link opens the App Store or Google Play on their phone.</T>
+            <Button title="Share Chip Flip" icon="share" onPress={() => void shareApp()} />
+          </View>
+        </Card>
       </ScrollView>
       <LevelSheet open={xpOpen} onClose={() => setXpOpen(false)} xp={p.xp} />
     </Paper>
@@ -342,6 +350,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <Row icon="book" title="How to play" onPress={() => setSheet('rules')} right={<Icon name="arrow" size={16} />} />
         <Row icon="smiley" title="Replay the tutorial" onPress={() => tutorial.open()} right={<Icon name="arrow" size={16} />} />
         <Row icon="check" title="How XP works" onPress={() => setSheet('xp')} right={<Icon name="arrow" size={16} />} />
+
+        <Row icon="share" title="Share Chip Flip" sub="Send the app to a friend" onPress={() => void shareApp()} right={<Icon name="arrow" size={16} />} />
 
         <Label style={{ marginTop: 14 }}>Feedback</Label>
         <FeedbackBox />

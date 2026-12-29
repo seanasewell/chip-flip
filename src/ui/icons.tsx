@@ -1,5 +1,6 @@
 // Every icon in the app comes from Lucide (lucide.dev), drawn in one color.
 import {
+  Share2,
   ArrowLeft,
   ArrowUpRight,
   Ban,
@@ -59,6 +60,7 @@ const ICONS = {
   trash: Trash2,
   addFriend: UserPlus,
   rematch: RotateCcw,
+  share: Share2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
