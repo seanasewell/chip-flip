@@ -1,5 +1,5 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODES } from '@/core/board';
@@ -8,11 +8,10 @@ import { game, useGame } from '@/lib/game';
 import { DAILY, DAILY_BONUS, levelOf, nextDay, useProgress } from '@/lib/progress';
 import { ChipIcon } from './Chip';
 import { Icon } from './icons';
-import { Badge, Card, Display, Paper, T } from './kit';
+import { Badge, Card, Display, Paper, Sheet, T } from './kit';
 import { LevelBadge } from './LevelBadge';
 import { Wordmark } from './Logo';
 import { Marquee } from './Marquee';
-import { fadeUp } from './motion';
 import { NotificationBell } from './Notifications';
 import { OnlineCard } from './Online';
 import { RemoveAdsCard } from './RemoveAds';
@@ -20,7 +19,8 @@ import { ChallengeSection } from './Rewards';
 import { MODE_COPY } from './Setup';
 import { C, F, applySideColors, sideColor } from './theme';
 
-const ORDER: GameModeId[] = ['h2h', 'ffa3', 'teams', 'teams3v3', 'teams3'];
+/** Everything but Head to head, inside Group games. */
+const GROUP_MODES: GameModeId[] = ['ffa3', 'teams', 'teams3v3', 'teams3'];
 
 /** Lobby tab: rule ribbons, resume card and game modes. */
 export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onLevel: () => void }) {
@@ -28,6 +28,7 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
   applySideColors();
   const insets = useSafeAreaInsets();
   const p = useProgress();
+  const [groups, setGroups] = useState(false);
   const resume = game.resumable();
 
   return (
@@ -49,7 +50,7 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 14, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+        <View style={{ paddingHorizontal: 14, gap: 12, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
           {resume && (
             <Card shadow={C.green}>
               <Pressable onPress={() => game.resume()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
@@ -72,14 +73,11 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
           <OnlineCard />
 
           <Card>
-            {ORDER.map((id, i) => (
-              <Animated.View key={id} entering={fadeUp(i * 50)} style={{ borderTopWidth: i ? 2 : 0, borderColor: C.ink }}>
-                <ModeRow id={id} badge={id === 'h2h' ? 'Most popular' : undefined} onPress={() => onMode(id)} />
-              </Animated.View>
-            ))}
+            <ModeRow id="h2h" badge="Most popular" onPress={() => onMode('h2h')} />
           </Card>
+          <GroupRow onPress={() => setGroups(true)} />
 
-          <View style={{ marginTop: 8 }}>
+          <View style={{ marginTop: 6 }}>
             <ChallengeSection title="Daily challenges" set={p.daily} defs={DAILY} bonus={DAILY_BONUS} resets={nextDay()} />
           </View>
 
@@ -88,7 +86,47 @@ export function Home({ onMode, onLevel }: { onMode: (m: GameModeId) => void; onL
           </View>
         </View>
       </ScrollView>
+      <Sheet open={groups} onClose={() => setGroups(false)} title="Group games">
+        <T style={{ color: C.muted, fontSize: 13.5, marginBottom: 10 }}>3 to 6 players. Pass one phone around, or play the bots.</T>
+        <Card>
+          {GROUP_MODES.map((id, i) => (
+            <View key={id} style={{ borderTopWidth: i ? 2 : 0, borderColor: C.ink }}>
+              <ModeRow
+                id={id}
+                onPress={() => {
+                  setGroups(false);
+                  onMode(id);
+                }}
+              />
+            </View>
+          ))}
+        </Card>
+      </Sheet>
     </Paper>
+  );
+}
+
+/** Group games: one compact row that opens the 3 to 6 player modes. */
+function GroupRow({ onPress }: { onPress: () => void }) {
+  return (
+    <Card>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Group games. 3 to 6 players, free-for-all or teams">
+        {({ pressed }) => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: pressed ? C.white : 'transparent' }}>
+            <View style={{ flex: 1 }}>
+              <Display size={17}>Group games</Display>
+              <T style={{ fontSize: 12.5, color: C.muted, marginTop: 1 }}>3 to 6 players · free-for-all or teams</T>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {[0, 1, 2].map((i) => (
+                <ChipIcon key={i} color={sideColor(i)} size={16} mark={0.45} />
+              ))}
+            </View>
+            <Icon name="arrow" size={16} />
+          </View>
+        )}
+      </Pressable>
+    </Card>
   );
 }
 
