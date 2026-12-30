@@ -213,7 +213,8 @@ async function settleTimeout(row: Row): Promise<Row> {
 async function botTurn(state: MatchState, seatId: string): Promise<MatchState> {
   const human = state.seats.find((x) => x.userId !== BOT_ID)!.userId!;
   const rating = await ratingOf(human);
-  const level = rating < 950 ? 'easy' : rating > 1150 ? 'hard' : 'medium';
+  // Gentler steps: most players meet easy and medium bots; hard only on a long winning run.
+  const level = rating < 1050 ? 'easy' : rating > 1300 ? 'hard' : 'medium';
   let next = state;
   // A dead-card swap keeps the turn, so allow a couple of tries.
   for (let i = 0; i < 3 && next.phase === 'playing' && currentSeatId(next) === seatId; i++) {

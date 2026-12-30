@@ -91,9 +91,9 @@ export function chooseAction(s: MatchState, seatId: string, d: Difficulty, rand:
   if (sorted[0].action.kind === "swap") return sorted[0].action;
   if (d === "easy") {
     const win = sorted.find((x) => x.score >= 1e6);
-    if (win && rand() < 0.6) return win.action;
+    if (win && rand() < 0.5) return win.action;
     const plain = all.filter((x) => x.action.kind === "place" && !isWildJack(x.action.card));
-    if (plain.length && rand() < 0.55) return plain[Math.floor(rand() * plain.length)].action;
+    if (plain.length && rand() < 0.7) return plain[Math.floor(rand() * plain.length)].action;
     return sorted[0].action;
   }
   // People overlook things, so bots sometimes do too: now and then they miss a
@@ -115,8 +115,8 @@ export function chooseAction(s: MatchState, seatId: string, d: Difficulty, rand:
 const MAKES_LINE = 100000;
 const BLOCKS_FOUR = 39000;
 /** How often each level misses such a move. */
-const MISS_LINE = { easy: 0.4, medium: 0.12, hard: 0.04 } as const;
-const MISS_BLOCK = { easy: 0.5, medium: 0.3, hard: 0.12 } as const;
+const MISS_LINE = { easy: 0.4, medium: 0.2, hard: 0.08 } as const;
+const MISS_BLOCK = { easy: 0.5, medium: 0.4, hard: 0.2 } as const;
 /** The list without the matching moves, or the whole list if nothing else is left. */
 function drop(list: ScoredAction[], skip: (x: ScoredAction) => boolean) {
   const rest = list.filter((x) => !skip(x));

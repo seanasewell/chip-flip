@@ -19,7 +19,7 @@ import { profile } from './profile';
 import { ads } from './ads';
 import { lobby, online, friendlyError, type OnlineView, type RematchInfo } from './online';
 import { progress, type MatchSummary } from './progress';
-import { START_RATING, RATING_FLOOR, nextRating, opponentRating, ratingToSkill } from './skill';
+import { START_RATING, RATING_FLOOR, comebackSkill, nextRating, opponentRating, ratingToSkill } from './skill';
 
 export interface SeatSetup {
   kind: 'you' | 'bot' | 'local';
@@ -88,6 +88,9 @@ const TIMING = { intro: 3400, land: 380, bot: [700, 1200] as [number, number], s
 
 const MATCH_KEY = 'cf.match';
 const RATING_KEY = 'cf.rating';
+// Ranked losses in a row, so the next bot can ease off.
+const LOSS_RUN_KEY = 'cf.lossRun';
+const lossRun = () => Number(kv.get(LOSS_RUN_KEY)) || 0;
 const setupKey = (mode: string) => `cf.setup.${mode}`;
 
 export const BOT_NAMES = [
@@ -845,7 +848,10 @@ class GameController {
     progress.match(summary);
     profile.recordRanked({ matchId: m.id, mode: m.mode, won, forfeit: forfeited, sequences: sequenceCount(m, you.side), opp: m.rated?.opp ?? START_RATING });
     // Offline fallback rating (the server keeps its own).
-    if (m.rated) kv.set(RATING_KEY, String(Math.round(Math.max(RATING_FLOOR, nextRating(getRating(), m.rated.opp, won && !forfeited)))));
+    if (m.rated) {
+      kv.set(RATING_KEY, String(Math.round(Math.max(RATING_FLOOR, nextRating(getRating(), m.rated.opp, won && !forfeited)))));
+      kv.set(LOSS_RUN_KEY, String(won && !forfeited ? 0 : lossRun() + 1));
+    }
   }
 }
 
@@ -860,7 +866,7 @@ const SIDE_HUES = [250, 305, 168];
 function botStrength(s: SeatSetup, rated: number | null): { difficulty?: Difficulty; skill?: number } {
   if (s.kind !== 'bot') return {};
   if (rated == null) return { difficulty: s.difficulty };
-  const skill = ratingToSkill(opponentRating(rated, Math.random));
+  const skill = comebackSkill(ratingToSkill(opponentRating(rated, Math.random)), lossRun());
   return { skill, difficulty: skill > 0.7 ? 'hard' : skill < 0.3 ? 'easy' : 'medium' };
 }
 
