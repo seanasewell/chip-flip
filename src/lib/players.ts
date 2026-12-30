@@ -13,6 +13,8 @@ export interface PlayerCard {
   dayStreak: number;
   played: number;
   wins: number;
+  /** Ranked wins in a row right now (missing from older servers). */
+  streak?: number;
   bestStreak: number;
 }
 

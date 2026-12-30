@@ -96,8 +96,8 @@ export function Profile({ onSettings, onAchievements, onFriends }: { onSettings:
   const s = p.stats;
   const rec =
     record.played >= s.matchesPlayed
-      ? { wins: record.wins, played: record.played, best: Math.max(record.bestStreak, s.bestWinStreak) }
-      : { wins: s.matchWins, played: s.matchesPlayed, best: s.bestWinStreak };
+      ? { wins: record.wins, played: record.played, streak: record.streak, best: Math.max(record.bestStreak, s.bestWinStreak) }
+      : { wins: s.matchWins, played: s.matchesPlayed, streak: s.winStreak, best: s.bestWinStreak };
   const start = weekStart();
   const today = dayKey();
   const week = Array.from({ length: 7 }, (_, i) => {
@@ -161,8 +161,11 @@ export function Profile({ onSettings, onAchievements, onFriends }: { onSettings:
           <Stat label="Win rate" value={rec.played ? `${Math.round((rec.wins / rec.played) * 100)}%` : '—'} />
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Stat label="Current win streak" value={rec.streak} />
+          <Stat label="All-time win streak" value={rec.best} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
           <Stat label="Matches played" value={rec.played} />
-          <Stat label="Best win streak" value={rec.best} />
         </View>
 
         <Card accent={C.blue}>

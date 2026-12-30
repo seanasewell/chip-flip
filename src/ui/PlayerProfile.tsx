@@ -116,8 +116,11 @@ function Page({ player, onClose }: { player: PlayerRef; onClose: () => void }) {
               <Stat label="Win rate" value={rate} />
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Stat label="Current win streak" value={c.streak ?? 0} />
+              <Stat label="All-time win streak" value={c.bestStreak} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
               <Stat label="Matches played" value={c.played} />
-              <Stat label="Best win streak" value={c.bestStreak} />
             </View>
             <T style={{ textAlign: 'center', color: C.muted, fontSize: 12 }}>Stats count ranked matches only</T>
           </>
