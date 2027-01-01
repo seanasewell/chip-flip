@@ -259,3 +259,20 @@ test("forfeit ends the match as a loss for the forfeiting side", () => {
   assert.equal(s.forfeitedBy, "you");
   assert.notEqual(s.winnerSide, 0);
 });
+
+test("a full board ends the game: most chip flips, then the longest line", () => {
+  let s = match();
+  const me = currentSeatId(s);
+  const side = s.seats.find((x) => x.id === me)!.side;
+  // Fill every space but one, alternating colors so nobody has five in a row.
+  const board = s.board.map((v, c) => (isCorner(c) ? null : ((Math.floor(c / 10) + c) % 2 === 0 ? 0 : 1)));
+  const open = board.findIndex((v, c) => !isCorner(c) && v === side);
+  board[open] = null;
+  const card = cardFor(open);
+  s = { ...s, board, hands: { ...s.hands, [me]: [card, ...s.hands[me].slice(1)] } };
+  const r = play(s, me, { kind: "place", card, cell: open });
+  assert.ok(r.ok);
+  const end = (r as any).state as MatchState;
+  assert.equal(end.phase, "over");
+  assert.equal(end.ending, "stalemate");
+});

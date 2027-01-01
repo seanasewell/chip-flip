@@ -13,6 +13,8 @@
 //  - Win with two sequences (one with three players or three teams).
 //  - A dead card (both its spaces taken) can be swapped for a new card
 //    before playing, as many times as dead cards come up that turn.
+//  - If the board fills up (or nobody can place for two full rounds), the
+//    game ends: the most sequences wins, then the longest line.
 //  - After playing, draw a card. An empty deck is refilled by shuffling
 //    the discards.
 
@@ -261,12 +263,20 @@ export function play(state: MatchState, seatId: string, a: Action): MoveOutcome 
  *  (then the longest line) wins. */
 function advance(s: MatchState): MatchState {
   let st: MatchState = { ...s, swapped: false };
+  // A full board (or two full rounds with nobody placing a chip) can't go
+  // anywhere: only one-eyed jacks could change it, so the game ends here.
+  if (boardFull(st) || st.passes >= st.order.length * 2) return endStalemate(st);
   for (let k = 0; k < st.order.length; k++) {
     st = { ...st, turn: (st.turn + 1) % st.order.length };
     if (hasAnyAction(st, currentSeatId(st))) return st;
     st = { ...st, passes: st.passes + 1 };
   }
   return endStalemate(st);
+}
+
+/** Every space except the corners has a chip. */
+export function boardFull(s: MatchState): boolean {
+  return s.board.every((v, c) => v !== null || isCorner(c));
 }
 
 function endStalemate(s: MatchState): MatchState {
