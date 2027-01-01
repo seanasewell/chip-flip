@@ -166,7 +166,6 @@ function TurnClock({ deadline, mine }: { deadline: number | null; mine: boolean 
 
 function StatusLine({ m, cur, myTurn, selected, thinking, handoff }: { m: MatchState; cur: Seat; myTurn: boolean; selected: CardId | null; thinking: string | null; handoff: boolean }) {
   let text = '';
-  let swap = false;
   const turn = cur.kind === 'you' ? 'Your turn' : `${seatLabel(cur)}'s turn`;
   if (m.phase !== 'playing') text = 'Game over';
   else if (handoff) text = turn;
@@ -174,10 +173,8 @@ function StatusLine({ m, cur, myTurn, selected, thinking, handoff }: { m: MatchS
     if (selected == null) text = `${turn} · pick a card`;
     else if (isWildJack(selected)) text = 'Wild jack: any open space';
     else if (isRemoveJack(selected)) text = 'One-eyed jack: remove a chip';
-    else if (isDead(m, selected)) {
-      text = 'Dead card';
-      swap = canSwap(m, cur.id, selected);
-    } else text = turn;
+    else if (isDead(m, selected)) text = canSwap(m, cur.id, selected) ? 'Dead card · swap it below' : 'Dead card';
+    else text = turn;
   } else if (thinking) text = cur.kind === 'remote' ? `Waiting for ${cur.name}…` : `${cur.name} is thinking…`;
   else text = turn;
   return (
@@ -185,11 +182,6 @@ function StatusLine({ m, cur, myTurn, selected, thinking, handoff }: { m: MatchS
       <Label numberOfLines={1} style={{ flexShrink: 1, fontSize: 9.5 }}>
         {text}
       </Label>
-      {swap && (
-        <Pressable onPress={() => game.swapDead()} accessibilityRole="button" style={{ backgroundColor: C.orange, borderWidth: 1.5, borderColor: C.ink, paddingHorizontal: 6 }}>
-          <Label style={{ fontSize: 9.5, color: C.paper }}>Swap it</Label>
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -214,6 +206,8 @@ function HandArea({ m, seat, myTurn, selected, reveal, onReveal, width, bottom }
     }
     seen.current[seat.id] = now;
   }, [seat, myTurn, m.hands]);
+  // A selected dead card can be swapped right here, next to View board.
+  const swappable = !!seat && myTurn && selected != null && isDead(m, selected) && canSwap(m, seat.id, selected);
   const isFresh = (c: CardId) => !!seat && myTurn && fresh?.seat === seat.id && fresh.cards.includes(c);
 
   return (
@@ -232,7 +226,20 @@ function HandArea({ m, seat, myTurn, selected, reveal, onReveal, width, bottom }
           : Array.from({ length: n }, (_, i) => <CardBack key={i} width={cardW} />)}
       </View>
       {!seat && <Label style={{ textAlign: 'center', marginTop: 6, fontSize: 9, opacity: 0.6 }}>Cards are hidden between turns</Label>}
-      <View style={{ alignItems: 'center', marginTop: 10 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 10 }}>
+        {swappable && (
+          <Pressable onPress={() => game.swapDead()} accessibilityRole="button" accessibilityLabel="Swap dead card">
+            {({ pressed }) => (
+              <View style={{ paddingRight: 3, paddingBottom: 3 }}>
+                <View style={{ position: 'absolute', left: 3, top: 3, right: 0, bottom: 0, backgroundColor: C.ink }} />
+                <View style={{ height: 36, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderWidth: 2, borderColor: C.ink, backgroundColor: C.orange, transform: pressed ? [{ translateX: 2 }, { translateY: 2 }] : [] }}>
+                  <Icon name="rematch" size={18} color={C.paper} />
+                  <Text style={{ fontFamily: F.bodyBold, fontSize: 13, color: C.paper }}>Swap dead card</Text>
+                </View>
+              </View>
+            )}
+          </Pressable>
+        )}
         <Pressable onPress={onReveal} accessibilityRole="button" accessibilityState={{ selected: reveal }}>
           {({ pressed }) => (
             <View style={{ paddingRight: 3, paddingBottom: 3 }}>

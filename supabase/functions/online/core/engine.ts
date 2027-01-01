@@ -13,7 +13,7 @@
 //    player may share one space.
 //  - Win with two sequences (one with three players or three teams).
 //  - A dead card (both its spaces taken) can be swapped for a new card
-//    once per turn, before playing.
+//    before playing, as many times as dead cards come up that turn.
 //  - After playing, draw a card. An empty deck is refilled by shuffling
 //    the discards.
 
@@ -132,8 +132,22 @@ export function targetsFor(s: MatchState, seatId: string, card: CardId): number[
   return cellsForCard(card).filter((c) => s.board[c] === null);
 }
 
+/** Swaps in a row this turn. Each dead card can be swapped, with a high cap so
+ *  reshuffled dead cards can never loop forever. */
+export const MAX_SWAPS_PER_TURN = 12;
+function swapsThisTurn(s: MatchState, seatId: string): number {
+  let n = 0;
+  for (let i = s.moves.length - 1; i >= 0 && s.moves[i].seat === seatId && s.moves[i].action.kind === "swap"; i--) n++;
+  return n;
+}
+
 export function canSwap(s: MatchState, seatId: string, card: CardId) {
-  return !s.swapped && (s.hands[seatId] ?? []).includes(card) && isDead(s, card) && s.deck.length + s.discard.length > 0;
+  return (
+    swapsThisTurn(s, seatId) < MAX_SWAPS_PER_TURN &&
+    (s.hands[seatId] ?? []).includes(card) &&
+    isDead(s, card) &&
+    s.deck.length + s.discard.length > 0
+  );
 }
 
 /** Whether the seat has anything it can do this turn. */
@@ -146,7 +160,7 @@ export function validate(s: MatchState, seatId: string, a: Action): MoveError | 
   if (currentSeatId(s) !== seatId) return "not-your-turn";
   if (!(s.hands[seatId] ?? []).includes(a.card)) return "card-not-in-hand";
   if (a.kind === "swap") {
-    if (s.swapped) return "already-swapped";
+    if (swapsThisTurn(s, seatId) >= MAX_SWAPS_PER_TURN) return "already-swapped";
     return isDead(s, a.card) ? null : "not-dead";
   }
   if (a.kind === "remove") {

@@ -190,7 +190,7 @@ test("locked chips in a sequence can't be removed", () => {
   assert.ok(!t.some((c) => locked.has(c)));
 });
 
-test("dead cards can be swapped once per turn", () => {
+test("every dead card can be swapped in the same turn", () => {
   let s = match();
   const target = cellAt(2, 8);
   const card = cardFor(target);
@@ -205,7 +205,11 @@ test("dead cards can be swapped once per turn", () => {
   const s2 = (r as any).state as MatchState;
   assert.equal(currentSeatId(s2), me, "swapping does not end the turn");
   assert.equal(s2.hands[me].length, s.hands[me].length);
-  assert.equal(validate(s2, me, { kind: "swap", card: card + 52 }), "already-swapped");
+  // A second dead card in the same turn can be swapped too.
+  assert.equal(validate(s2, me, { kind: "swap", card: card + 52 }), null);
+  const r2 = play(s2, me, { kind: "swap", card: card + 52 });
+  assert.ok(r2.ok);
+  assert.equal(currentSeatId((r2 as any).state), me);
 });
 
 test("an empty deck is refilled from the discards", () => {
